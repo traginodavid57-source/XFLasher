@@ -17,7 +17,6 @@ import android.os.ParcelFileDescriptor
 import java.io.InputStream
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
@@ -188,7 +187,7 @@ internal fun WallpaperControls(wallpaper: Wallpaper) {
     if (wallpaper.image == null) return
 
     WallpaperLayer(wallpaper, Modifier.fillMaxWidth().height(140.dp))
-    Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(horizontal = 12.dp)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp)) {
         Text(stringResource(R.string.ui_dimming), color = MaterialTheme.colorScheme.onSurface)
         AppSlider(wallpaper.dim, { wallpaper.dim = it }, valueRange = 0f..0.9f, onValueChangeFinished = { wallpaper.save() })
         if (Build.VERSION.SDK_INT >= 31) {
@@ -196,8 +195,8 @@ internal fun WallpaperControls(wallpaper: Wallpaper) {
             AppSlider(wallpaper.blur, { wallpaper.blur = it }, valueRange = 0f..24f, onValueChangeFinished = { wallpaper.save() })
         }
         Row {
-            TextButton(onClick = { wallpaper.reset() }) { Text(stringResource(R.string.ui_reset)) }
-            TextButton(onClick = { wallpaper.remove() }) { Text(stringResource(R.string.ui_remove)) }
+            AppButton(stringResource(R.string.ui_reset), { wallpaper.reset() })
+            AppButton(stringResource(R.string.ui_remove), { wallpaper.remove() }, Modifier.padding(start = 8.dp), role = ButtonRole.DESTRUCTIVE)
         }
     }
 }

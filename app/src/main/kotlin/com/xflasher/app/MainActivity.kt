@@ -1,5 +1,6 @@
 package com.xflasher.app
 
+import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.LaunchedEffect
 import android.content.ClipData
@@ -170,8 +171,11 @@ class MainActivity : AppCompatActivity() {
                     val appearance = LocalAppearance.current
                     val glass = appearance.glass && composeNavVisible
                     val lightBars = !appearance.dark && composeNavVisible
-                    val navBackdrop = if (glass) rememberLayerBackdrop() else null
-                    val buttons = if (glass) rememberLayerBackdrop() else null
+                    val navBackdrop = if (glass || (appearance.style == UiStyle.MIUIX && appearance.effects &&
+                        composeNavVisible && android.os.Build.VERSION.SDK_INT >= 31)) rememberLayerBackdrop() else null
+                    val blurMiuix = appearance.style == UiStyle.MIUIX && appearance.effects &&
+                        composeNavVisible && android.os.Build.VERSION.SDK_INT >= 31
+                    val buttons = if (glass || blurMiuix) rememberLayerBackdrop() else null
                     LaunchedEffect(Unit) { wallpaper.load() }
                     SideEffect {
                         androidx.core.view.WindowCompat.getInsetsController(window, window.decorView).apply {
@@ -188,7 +192,10 @@ class MainActivity : AppCompatActivity() {
                             ).background(MaterialTheme.colorScheme.background)) {
                                 WallpaperLayer(wallpaper, Modifier.fillMaxSize())
                             }
-                            androidx.compose.runtime.CompositionLocalProvider(LocalButtonBackdrop provides buttons) {
+                            androidx.compose.runtime.CompositionLocalProvider(
+                                LocalButtonBackdrop provides buttons,
+                                LocalPanelBackdrop provides buttons.takeIf { wallpaper.image != null },
+                            ) {
                                 Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(
                                     WindowInsetsSides.Top + WindowInsetsSides.Horizontal
                                 ))) {
@@ -204,14 +211,12 @@ class MainActivity : AppCompatActivity() {
                         if (composeNavVisible && wallpaper.image != null) {
                             val scrim = MaterialTheme.colorScheme.background.copy(alpha = .84f)
                             Spacer(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(scrim))
-                            if (appearance.style == UiStyle.GLASS) {
-                                Spacer(Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                            Spacer(Modifier.align(Alignment.BottomCenter).fillMaxWidth()
                                     .windowInsetsBottomHeight(WindowInsets.navigationBars).background(scrim))
-                            }
                         }
                         if (composeNavVisible) Box(Modifier.align(Alignment.BottomCenter)
                             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-                            .then(if (appearance.style == UiStyle.GLASS) Modifier.navigationBarsPadding() else Modifier)) {
+                            .then(if (appearance.style != UiStyle.MIUIX) Modifier.navigationBarsPadding() else Modifier)) {
                             GlassBottomNavigation(selectedIndex = currentTab, backdrop = navBackdrop, onSelected = ::switchTab)
                         }
                     }
@@ -454,96 +459,132 @@ class MainActivity : AppCompatActivity() {
     private fun MainPage() {
         val colors = MaterialTheme.colorScheme
         val scroll = androidx.compose.runtime.key(currentTab, flashMenu) { rememberScrollState() }
+        val inset = Modifier.padding(horizontal = 14.dp, vertical = 4.dp)
         Column(Modifier.fillMaxSize().verticalScroll(scroll).navigationBarsPadding()
             .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 112.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Column(Modifier.fillMaxWidth().background(colors.surface.copy(alpha = 0.89f), RoundedCornerShape(14.dp))
-                .padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(when (currentTab) {
-                    0 -> "XFLasher · $tvHeroDevice"
-                    1 -> getString(R.string.ui_flash_center)
-                    2 -> getString(R.string.ui_backup_center)
-                    else -> getString(R.string.ui_about_xflasher)
-                }, style = MaterialTheme.typography.titleLarge, color = colors.onSurface)
+            horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.widthIn(max = 560.dp).fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Panel {
+                    Text(when (currentTab) {
+                        0 -> "XFLasher · $tvHeroDevice"
+                        1 -> getString(R.string.ui_flash_center)
+                        2 -> getString(R.string.ui_backup_center)
+                        else -> getString(R.string.ui_about_xflasher)
+                    }, inset, style = MaterialTheme.typography.titleLarge, color = colors.onSurface)
+                    if (currentTab == 1 && flashMenu == 0) Text(getString(R.string.ui_choose_the_type_of_file_you_want), inset, color = colors.onSurfaceVariant, fontSize = 13.sp)
+                    if (currentTab == 3) Text(getString(R.string.ui_a_tool_for_flashing_raw_img_partitions), inset, color = colors.onSurfaceVariant, fontSize = 13.sp)
+                }
                 when (currentTab) {
                     0 -> {
-                        SettingRow(getString(R.string.root_status_label), tvRootStatus)
-                        SettingRow(getString(R.string.slot_bootloader_label), tvSlotStatus)
-                        SettingRow(getString(R.string.android_api_label), tvAndroidApi)
-                        SettingRow(getString(R.string.device_model_label), tvDeviceModel)
-                        SettingRow(getString(R.string.system_version_label), tvSystemVersion)
-                        SettingRow(getString(R.string.ui_system_architecture), tvArch)
-                        SettingRow(getString(R.string.kernel_version_label), tvKernel)
-                        SettingRow(getString(R.string.partition_dir_label), tvPartDir)
-                        AppButton(getString(R.string.ui_refresh_device_status), ::checkDeviceAndRoot)
+                        Panel {
+                            InfoRow(getString(R.string.root_status_label), tvRootStatus)
+                            InfoRow(getString(R.string.slot_bootloader_label), tvSlotStatus)
+                            InfoRow(getString(R.string.android_api_label), tvAndroidApi)
+                        }
+                        Panel {
+                            InfoRow(getString(R.string.device_model_label), tvDeviceModel)
+                            InfoRow(getString(R.string.system_version_label), tvSystemVersion)
+                            InfoRow(getString(R.string.ui_system_architecture), tvArch)
+                            InfoRow(getString(R.string.kernel_version_label), tvKernel)
+                            InfoRow(getString(R.string.partition_dir_label), tvPartDir)
+                        }
+                        AppButton(getString(R.string.ui_refresh_device_status), ::checkDeviceAndRoot, Modifier.fillMaxWidth())
                     }
                     1 -> when (flashMenu) {
                         0 -> {
-                            Text(getString(R.string.ui_choose_the_type_of_file_you_want))
-                            Text(getString(R.string.ui_flash_partition_img), color = colors.primary)
-                            Text(getString(R.string.ui_flash_raw_image_files_to_boot_init))
-                            AppButton(getString(R.string.ui_open_partition_flash_menu), { showFlashSubMenu(1) })
-                            Text(getString(R.string.flash_anykernel_title), color = colors.primary)
-                            Text(getString(R.string.ui_flash_anykernel3_packages_zip_automatically_via_update))
-                            AppButton(getString(R.string.ui_open_anykernel_flash_menu), { showFlashSubMenu(2) })
+                            Panel(title = getString(R.string.ui_flash_partition_img)) {
+                                Text(getString(R.string.ui_flash_raw_image_files_to_boot_init), inset, color = colors.onSurface, fontSize = 13.sp)
+                                AppButton(getString(R.string.ui_open_partition_flash_menu), { showFlashSubMenu(1) }, inset.fillMaxWidth())
+                            }
+                            Panel(title = getString(R.string.flash_anykernel_title)) {
+                                Text(getString(R.string.ui_flash_anykernel3_packages_zip_automatically_via_update), inset, color = colors.onSurface, fontSize = 13.sp)
+                                AppButton(getString(R.string.ui_open_anykernel_flash_menu), { showFlashSubMenu(2) }, inset.fillMaxWidth())
+                            }
                         }
                         else -> {
                             val img = flashMenu == 1
-                            Text(if (img) getString(R.string.ui_mode_flash_partition_img) else getString(R.string.mode_flash_anykernel))
-                            Text(if (img) tvImgPath else tvZipPath)
-                            Text(if (img) tvSelectedPartition else getString(R.string.ui_target_partition_automatic_by_anykernel3))
-                            AppButton(if (img) getString(R.string.ui_xflash_select_img_file) else getString(R.string.ui_xflash_select_zip_file), {
-                                if (img) pickImgLauncher.launch("*/*") else pickZipLauncher.launch("*/*")
-                            })
+                            Panel(title = if (img) getString(R.string.ui_mode_flash_partition_img) else getString(R.string.mode_flash_anykernel)) {
+                                Text(if (img) tvImgPath else tvZipPath, inset, color = colors.onSurface, fontSize = 13.sp)
+                                Text(if (img) tvSelectedPartition else getString(R.string.ui_target_partition_automatic_by_anykernel3), inset, color = colors.onSurfaceVariant, fontSize = 13.sp)
+                                AppButton(if (img) getString(R.string.ui_xflash_select_img_file) else getString(R.string.ui_xflash_select_zip_file), {
+                                    if (img) pickImgLauncher.launch("*/*") else pickZipLauncher.launch("*/*")
+                                }, inset.fillMaxWidth())
+                            }
+                            // The write action sits apart from file selection.
                             AppButton(if (img) getString(R.string.ui_start_flash_img) else getString(R.string.ui_start_flash_anykernel), {
                                 if (img) confirmRiskAndFlashImage() else confirmRiskAndFlashAnyKernel()
-                            }, enabled = if (img) imageReady else zipReady)
+                            }, Modifier.padding(top = 8.dp).fillMaxWidth(), enabled = if (img) imageReady else zipReady, role = ButtonRole.DESTRUCTIVE)
                             AppButton(getString(R.string.back), { showFlashSubMenu(0) })
                         }
                     }
                     2 -> {
-                        SettingRow(getString(R.string.ui_detected_custom_recovery), "$tvRecoveryInfo\n$tvRecoveryPath")
-                        AppButton(getString(R.string.ui_re_detect_recovery_refresh_backups), ::refreshRecoveryAndBackups)
-                        Text(getString(R.string.ui_create_recovery_compatible_backup), color = colors.primary)
-                        Text(getString(R.string.ui_saved_in_native_emmc_win_format_with))
-                        FlashManager.backupPartitions.forEach { part ->
-                            val checked = backupPartitionChecks[part] == true
-                            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(checked,
-                                role = androidx.compose.ui.semantics.Role.Checkbox,
-                                onValueChange = { backupPartitionChecks[part] = it }),
-                                verticalAlignment = Alignment.CenterVertically) {
-                                androidx.compose.material3.Checkbox(checked, null)
-                                Text(part, Modifier.padding(start = 12.dp))
-                            }
+                        Panel {
+                            InfoRow(getString(R.string.ui_detected_custom_recovery), "$tvRecoveryInfo\n$tvRecoveryPath")
+                            AppButton(getString(R.string.ui_re_detect_recovery_refresh_backups), ::refreshRecoveryAndBackups, inset.fillMaxWidth())
                         }
-                        AppButton(getString(R.string.ui_create_backup_now), ::confirmCreateRecoveryBackup)
-                        Text(getString(R.string.ui_existing_recovery_backups), color = colors.primary)
-                        if (entries.isEmpty()) Text(getString(R.string.ui_no_backups_found_yet))
-                        entries.forEach { b ->
-                            SettingRow(b.folderName, "${b.recoveryType} · ${b.partitions.joinToString()}\n${b.fullPath}")
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                AppButton(getString(R.string.ui_restore), { confirmRestoreBackup(b) }, Modifier.weight(1f))
-                                AppButton(getString(R.string.ui_delete), { confirmDeleteBackup(b) }, Modifier.weight(1f))
+                        Panel(title = getString(R.string.ui_create_recovery_compatible_backup)) {
+                            Text(getString(R.string.ui_saved_in_native_emmc_win_format_with), inset, color = colors.onSurfaceVariant, fontSize = 13.sp)
+                            FlashManager.backupPartitions.toList().chunked(2).forEach { pair ->
+                                Row(Modifier.padding(horizontal = 14.dp)) {
+                                    pair.forEach { part ->
+                                        val checked = backupPartitionChecks[part] == true
+                                        Row(Modifier.weight(1f).heightIn(min = 48.dp).toggleable(checked,
+                                            role = androidx.compose.ui.semantics.Role.Checkbox,
+                                            onValueChange = { backupPartitionChecks[part] = it }),
+                                            verticalAlignment = Alignment.CenterVertically) {
+                                            if (LocalAppearance.current.style == UiStyle.MIUIX) {
+                                                top.yukonga.miuix.kmp.basic.Checkbox(checked, null)
+                                            } else androidx.compose.material3.Checkbox(checked, null)
+                                            Text(part, Modifier.padding(start = 10.dp), color = colors.onSurface, fontSize = 14.sp)
+                                        }
+                                    }
+                                    if (pair.size == 1) Spacer(Modifier.weight(1f))
+                                }
+                            }
+                            AppButton(getString(R.string.ui_create_backup_now), ::confirmCreateRecoveryBackup, inset.fillMaxWidth(), role = ButtonRole.PRIMARY)
+                        }
+                        Panel(title = getString(R.string.ui_existing_recovery_backups)) {
+                            if (entries.isEmpty()) Text(getString(R.string.ui_no_backups_found_yet), inset, color = colors.onSurfaceVariant, fontSize = 13.sp)
+                            entries.forEach { b ->
+                                SettingRow(b.folderName, "${b.recoveryType} · ${b.partitions.joinToString()}\n${b.fullPath}")
+                                Row(inset, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    AppButton(getString(R.string.ui_restore), { confirmRestoreBackup(b) }, Modifier.weight(1f))
+                                    AppButton(getString(R.string.ui_delete), { confirmDeleteBackup(b) }, Modifier.weight(1f), role = ButtonRole.DESTRUCTIVE)
+                                }
                             }
                         }
                     }
                     else -> {
-                        Text(getString(R.string.ui_a_tool_for_flashing_raw_img_partitions))
-                        SettingRow(getString(R.string.ui_refresh_diagnostics), getString(R.string.ui_update_root_status_slot_and_partition_list), onClick = ::checkDeviceAndRoot)
-                        SettingRow(getString(R.string.ui_flash_center), getString(R.string.ui_open_main_flash_menu), onClick = { switchTab(1) })
-                        SettingRow(getString(R.string.settings_title), getString(R.string.settings_sub), onClick = { switchTab(4) })
-                        Text(getString(R.string.developer_section), color = colors.primary)
-                        SettingRow("sennamyb", getString(R.string.author_role), onClick = { openUrl("https://t.me/sennamyb") })
-                        Text(getString(R.string.contact_section), color = colors.primary)
-                        SettingRow("Telegram", "@sennamyb", onClick = { openUrl("https://t.me/sennamyb") })
-                        SettingRow("GitHub", "sennamyb", onClick = { openUrl("https://github.com/sennamyb") })
-                        AppButton(getString(R.string.export_diagnostics), ::exportDiagnosticsToClipboard)
-                        Text(getString(R.string.log_output_label), color = colors.primary)
-                        Text(tvLog, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
-                        AppButton(getString(R.string.clear_log), { tvLog = getString(R.string.ready_log) })
+                        Panel(title = getString(R.string.developer_section)) {
+                            SettingRow("sennamyb", getString(R.string.author_role), onClick = { openUrl("https://t.me/sennamyb") })
+                        }
+                        Panel(title = getString(R.string.contact_section)) {
+                            SettingRow("Telegram", "@sennamyb", onClick = { openUrl("https://t.me/sennamyb") })
+                            SettingRow("GitHub", "sennamyb", onClick = { openUrl("https://github.com/sennamyb") })
+                        }
+                        Panel(title = getString(R.string.log_output_label)) {
+                            SettingRow(getString(R.string.ui_refresh_diagnostics), getString(R.string.ui_update_root_status_slot_and_partition_list), onClick = ::checkDeviceAndRoot)
+                            Text(tvLog, inset, color = colors.onSurface, fontSize = 12.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
+                            Row(inset, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                AppButton(getString(R.string.export_diagnostics), ::exportDiagnosticsToClipboard, Modifier.weight(1f))
+                                AppButton(getString(R.string.clear_log), { tvLog = getString(R.string.ready_log) }, Modifier.weight(1f))
+                            }
+                        }
                     }
                 }
             }
+        }
+    }
+
+    @Composable
+    private fun InfoRow(label: String, value: String) {
+        val colors = MaterialTheme.colorScheme
+        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 7.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(label, Modifier.weight(.42f), color = colors.onSurfaceVariant, fontSize = 13.sp)
+            Text(value, Modifier.weight(.58f), color = colors.onSurface, fontSize = 13.sp,
+                textAlign = androidx.compose.ui.text.style.TextAlign.End)
         }
     }
 

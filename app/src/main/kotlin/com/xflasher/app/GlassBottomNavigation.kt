@@ -1,8 +1,16 @@
 package com.xflasher.app
 
 import androidx.compose.ui.res.stringResource
-import top.yukonga.miuix.kmp.basic.NavigationBar as MiuixBar
-import top.yukonga.miuix.kmp.basic.NavigationBarItem as MiuixItem
+import top.yukonga.miuix.kmp.basic.FloatingNavigationBar
+import top.yukonga.miuix.kmp.basic.FloatingNavigationBarDisplayMode
+import top.yukonga.miuix.kmp.basic.FloatingNavigationBarItem
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import com.kyant.backdrop.drawBackdrop
+import com.kyant.backdrop.effects.blur
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectableGroup
@@ -42,22 +50,58 @@ internal fun GlassBottomNavigation(
     val appearance = LocalAppearance.current
     val colors = MaterialTheme.colorScheme
     if (appearance.style == UiStyle.MIUIX) {
-        MiuixBar {
+        val shape = RoundedCornerShape(24.dp)
+        val surface = colors.surfaceContainer
+        FloatingNavigationBar(
+            modifier = if (backdrop == null) Modifier else Modifier.drawBackdrop(
+                backdrop = backdrop,
+                shape = { shape },
+                effects = { blur(24.dp.toPx()) },
+                highlight = null,
+                shadow = null,
+                onDrawSurface = { drawRect(surface.copy(alpha = .78f)) },
+            ),
+            color = if (backdrop == null) surface else Color.Transparent,
+            cornerRadius = 24.dp,
+            shadowElevation = if (backdrop == null) 1.dp else 0.dp,
+            // The component already adds the navigation bar height to its bottom gap.
+            defaultWindowInsetsPadding = false,
+            mode = FloatingNavigationBarDisplayMode.IconAndText,
+        ) {
             items.forEachIndexed { index, item ->
-                MiuixItem(index == selectedIndex, { onSelected(index) }, item.icon, item.label)
+                FloatingNavigationBarItem(
+                    selected = index == selectedIndex,
+                    onClick = { onSelected(index) },
+                    icon = item.icon,
+                    label = item.label,
+                    modifier = Modifier.width(54.dp).semantics(mergeDescendants = true) {
+                        selected = index == selectedIndex
+                        role = Role.Tab
+                        onClick { onSelected(index); true }
+                    },
+                )
             }
         }
         return
     }
     if (appearance.style == UiStyle.MATERIAL) {
-        NavigationBar {
-            items.forEachIndexed { index, item ->
-                NavigationBarItem(
-                    selected = index == selectedIndex,
-                    onClick = { onSelected(index) },
-                    icon = { Icon(item.icon, null) },
-                    label = { Text(item.label, maxLines = 1) },
-                )
+        Surface(
+            modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp)
+                .widthIn(max = 480.dp).fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            color = colors.surfaceContainerHigh,
+            tonalElevation = 3.dp,
+            shadowElevation = 3.dp,
+        ) {
+            NavigationBar(containerColor = Color.Transparent, windowInsets = WindowInsets(0, 0, 0, 0)) {
+                items.forEachIndexed { index, item ->
+                    NavigationBarItem(
+                        selected = index == selectedIndex,
+                        onClick = { onSelected(index) },
+                        icon = { Icon(item.icon, null) },
+                        label = { Text(item.label, maxLines = 1) },
+                    )
+                }
             }
         }
         return
