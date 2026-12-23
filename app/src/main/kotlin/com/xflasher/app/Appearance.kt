@@ -4,6 +4,19 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.ui.draw.scale
+import com.kyant.backdrop.backdrops.rememberCanvasBackdrop
+import com.kyant.backdrop.drawBackdrop
+import com.kyant.backdrop.effects.blur
+import com.kyant.backdrop.effects.lens
+import com.kyant.shapes.Capsule
+import com.xflasher.app.glass.LiquidButton
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.dp
 import androidx.compose.material3.*
@@ -120,6 +133,27 @@ internal fun AppButton(
                 )
             },
         )
+        appearance.glass && enabled -> {
+            val surface = when (role) {
+                ButtonRole.PRIMARY -> colors.primary
+                ButtonRole.SECONDARY -> colors.surfaceContainerHigh
+                ButtonRole.DESTRUCTIVE -> colors.error
+            }
+            val content = when (role) {
+                ButtonRole.PRIMARY -> colors.onPrimary
+                ButtonRole.SECONDARY -> colors.onSurface
+                ButtonRole.DESTRUCTIVE -> colors.onError
+            }
+            LiquidButton(
+                onClick = onClick,
+                backdrop = LocalPanelBackdrop.current ?: rememberCanvasBackdrop { drawRect(colors.background) },
+                modifier = modifier,
+                shape = RoundedCornerShape(14.dp),
+                surfaceColor = surface.copy(alpha = .88f),
+            ) {
+                Text(label, color = content, style = MaterialTheme.typography.labelLarge)
+            }
+        }
         else -> {
             val shape = RoundedCornerShape(10.dp)
             when (role) {
@@ -136,6 +170,7 @@ internal fun AppButton(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun AppSlider(
     value: Float,
@@ -143,8 +178,35 @@ internal fun AppSlider(
     valueRange: ClosedFloatingPointRange<Float>,
     onValueChangeFinished: () -> Unit,
 ) {
-    if (LocalAppearance.current.style == UiStyle.MIUIX) {
+    val appearance = LocalAppearance.current
+    if (appearance.style == UiStyle.MIUIX) {
         MiuixSlider(value, onValueChange, valueRange = valueRange, onValueChangeFinished = onValueChangeFinished)
+    } else if (appearance.glass) {
+        val colors = MaterialTheme.colorScheme
+        val backdrop = LocalPanelBackdrop.current ?: rememberCanvasBackdrop { drawRect(colors.background) }
+        val interaction = remember { MutableInteractionSource() }
+        val pressed by interaction.collectIsPressedAsState()
+        val dragged by interaction.collectIsDraggedAsState()
+        val progress by animateFloatAsState(if (pressed || dragged) 1f else 0f, label = "Glass thumb")
+        Slider(
+            value = value,
+            onValueChange = onValueChange,
+            valueRange = valueRange,
+            onValueChangeFinished = onValueChangeFinished,
+            interactionSource = interaction,
+            thumb = {
+                Box(Modifier.size(34.dp, 22.dp).scale(1f + .15f * progress).drawBackdrop(
+                    backdrop = backdrop,
+                    shape = { Capsule() },
+                    effects = {
+                        blur(5.dp.toPx() * (1f - progress))
+                        lens(10.dp.toPx() * progress, 14.dp.toPx() * progress,
+                            chromaticAberration = true)
+                    },
+                    onDrawSurface = { drawRect(colors.primary.copy(alpha = .88f - .38f * progress)) },
+                ))
+            },
+        )
     } else {
         Slider(value, onValueChange, valueRange = valueRange, onValueChangeFinished = onValueChangeFinished)
     }
