@@ -63,3 +63,8 @@ Rollback: git revert --no-commit 5d5abfa..HEAD && git commit.
 - 3c04c23 remove os rótulos visuais das cinco abas em todos os estilos, preservando as descrições localizadas. f40f278 adapta a automação aos limites reportados por UIAutomator.
 - Debug 51456163176 publicado como APK direto. Theme UI 51457025139 passou nas APIs 29, 30 e 31. Ver o mesmo run para o resultado da API 35. Release assinado não foi executado nesta rodada.
 - API 35 passou com o mesmo APK na execução 51456163747. A execução 51457025139 falhou nessa API ao procurar a fonte de 13sp após a reabertura, com a Home ainda visível. Reexecução isolada iniciada. As APIs 29, 30 e 31 passaram na matriz ajustada.
+
+### Seletores de aparência inferiores
+- d7922c0 troca os diálogos de estilo e modo de cor por WindowBottomSheet no Miuix e ModalBottomSheet nos demais estilos. 9ff198e mantém as opções Miuix acima da navegação do Android.
+- Debug 51461485860 compilado. Theme UI 51461491781 passou nas APIs 29, 30, 31 e 35.
+- A captura do InstallerX Revived foi usada para conferir a referência da barra translúcida. A integração de GlassNavigationBar dos exemplos mais novos do Miuix fica separada deste ajuste. O app mantém Miuix 0.8.7.
