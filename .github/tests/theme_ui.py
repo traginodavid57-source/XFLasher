@@ -147,10 +147,10 @@ def check():
         tap(mode)
         assert prefs()['color_mode'] == value, prefs()
         shot(key)
-        # Floating bar and panels of this style, then back to Settings.
-        tab(0)
-        shot(key + '-home')
-        tab(4)
+        for i, title in enumerate(['Root status', 'Flash Center', 'Backup Center', 'About XFLasher', 'Appearance']):
+            tab(i)
+            locate(title)
+            shot(f'{key}-{i}')
     tap('Glass effects')
     assert prefs()['liquid_glass'] == 'false'
     shot('effects-off')
