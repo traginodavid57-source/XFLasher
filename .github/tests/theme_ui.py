@@ -101,6 +101,9 @@ def check_wallpaper():
     shot('blur')
     assert 0 < float(prefs()['wallpaper_dim']) < 0.5
     assert float(prefs()['wallpaper_blur']) > 0
+    tab(0)
+    shot('wallpaper-home')
+    tab(4)
     shell('am', 'force-stop', PKG)
     launch()
     shot('wallpaper-restart')
@@ -133,6 +136,10 @@ def check():
         tap(mode)
         assert prefs()['color_mode'] == value, prefs()
         shot(key)
+        # Floating bar and panels of this style, then back to Settings.
+        tab(0)
+        shot(key + '-home')
+        tab(4)
     tap('Glass effects')
     assert prefs()['liquid_glass'] == 'false'
     shot('effects-off')
