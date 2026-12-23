@@ -194,7 +194,8 @@ class MainActivity : AppCompatActivity() {
                             }
                             androidx.compose.runtime.CompositionLocalProvider(
                                 LocalButtonBackdrop provides buttons,
-                                LocalPanelBackdrop provides buttons.takeIf { wallpaper.image != null },
+                                // Glass samples the scene like its bar does; Miuix only needs blur over a wallpaper.
+                                LocalPanelBackdrop provides buttons.takeIf { glass || wallpaper.image != null },
                             ) {
                                 Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(
                                     WindowInsetsSides.Top + WindowInsetsSides.Horizontal
