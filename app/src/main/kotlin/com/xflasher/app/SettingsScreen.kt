@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.sp
 @Composable
 internal fun SettingsScreen(
     wallpaper: Wallpaper,
+    contentBottom: androidx.compose.ui.unit.Dp,
     onLanguage: () -> Unit,
     onClearCache: () -> Unit,
 ) {
@@ -48,9 +49,8 @@ internal fun SettingsScreen(
 
     Column(
         Modifier.fillMaxSize().background(if (wallpaper.image == null) colors.background else Color.Transparent)
-            .windowInsetsPadding(WindowInsets.safeDrawing)
             .verticalScroll(rememberScrollState())
-            .padding(bottom = 96.dp),
+            .padding(bottom = contentBottom),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Column(Modifier.widthIn(max = 560.dp).fillMaxWidth().padding(horizontal = 16.dp)) {
@@ -132,7 +132,7 @@ private fun ToggleRow(title: String, subtitle: String, checked: Boolean, onChang
         )
     } else {
         SettingRow(title, subtitle, onClick = { onChange(!checked) }) {
-            GlassToggle(title, checked, appearance.glass, onChange)
+            androidx.compose.material3.Switch(checked, onCheckedChange = null)
         }
     }
 }

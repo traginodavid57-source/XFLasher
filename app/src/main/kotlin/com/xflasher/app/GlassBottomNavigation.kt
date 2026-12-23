@@ -9,8 +9,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
-import com.kyant.backdrop.drawBackdrop
-import com.kyant.backdrop.effects.blur
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectableGroup
@@ -50,21 +48,10 @@ internal fun GlassBottomNavigation(
     val appearance = LocalAppearance.current
     val colors = MaterialTheme.colorScheme
     if (appearance.style == UiStyle.MIUIX) {
-        val shape = RoundedCornerShape(24.dp)
-        val surface = colors.surfaceContainer
         FloatingNavigationBar(
-            modifier = if (backdrop == null) Modifier else Modifier.drawBackdrop(
-                backdrop = backdrop,
-                shape = { shape },
-                effects = { blur(24.dp.toPx()) },
-                highlight = null,
-                shadow = null,
-                onDrawSurface = { drawRect(surface.copy(alpha = .78f)) },
-            ),
-            color = if (backdrop == null) surface else Color.Transparent,
+            color = colors.surfaceContainer,
             cornerRadius = 24.dp,
-            shadowElevation = if (backdrop == null) 1.dp else 0.dp,
-            // The component already adds the navigation bar height to its bottom gap.
+            shadowElevation = 1.dp,
             defaultWindowInsetsPadding = false,
             mode = FloatingNavigationBarDisplayMode.IconAndText,
         ) {

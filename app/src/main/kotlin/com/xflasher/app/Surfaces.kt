@@ -22,15 +22,14 @@ import androidx.compose.ui.unit.sp
 import com.kyant.backdrop.Backdrop
 import com.kyant.backdrop.drawBackdrop
 import com.kyant.backdrop.effects.blur
-import com.kyant.backdrop.effects.lens
-import com.kyant.backdrop.effects.vibrancy
 import top.yukonga.miuix.kmp.basic.Card as MiuixCard
 import top.yukonga.miuix.kmp.basic.CardDefaults as MiuixCardDefaults
 
-/** Page heading: plain on a solid background, on a panel only when a wallpaper is behind it. */
+
 @Composable
 internal fun PageHeader(overWallpaper: Boolean, content: @Composable ColumnScope.() -> Unit) {
-    if (overWallpaper) Panel(content = content) else Column(Modifier.fillMaxWidth(), content = content)
+    val background = MaterialTheme.colorScheme.background
+    Column(Modifier.fillMaxWidth().background(if (overWallpaper) background.copy(alpha = .94f) else Color.Transparent), content = content)
 }
 
 /** Wallpaper layer that panels may sample. Null when there is nothing worth blurring. */
@@ -60,19 +59,16 @@ internal fun Panel(
     }
     when (style) {
         UiStyle.GLASS -> {
-            val shape = RoundedCornerShape(22.dp)
-            // Same recipe as the LiquidBottomTabs container.
+            val shape = RoundedCornerShape(14.dp)
             val surface = if (backdrop == null) {
                 Modifier.clip(shape).background(colors.surfaceContainer)
             } else Modifier.drawBackdrop(
                 backdrop = backdrop,
                 shape = { shape },
-                effects = {
-                    vibrancy()
-                    blur(8.dp.toPx())
-                    lens(24.dp.toPx(), 24.dp.toPx())
-                },
-                onDrawSurface = { drawRect(colors.surface.copy(alpha = .4f)) },
+                effects = { blur(8.dp.toPx()) },
+                highlight = null,
+                shadow = null,
+                onDrawSurface = { drawRect(colors.surfaceContainer.copy(alpha = .88f)) },
             )
             Column(outer.then(surface).padding(vertical = 6.dp), content = body)
         }
@@ -82,10 +78,10 @@ internal fun Panel(
                 modifier = if (backdrop == null) outer else outer.drawBackdrop(
                     backdrop = backdrop,
                     shape = { RoundedCornerShape(16.dp) },
-                    effects = { blur(24.dp.toPx()) },
+                    effects = { blur(8.dp.toPx()) },
                     highlight = null,
                     shadow = null,
-                    onDrawSurface = { drawRect(surface.copy(alpha = .78f)) },
+                    onDrawSurface = { drawRect(surface.copy(alpha = .88f)) },
                 ),
                 cornerRadius = 16.dp,
                 insideMargin = PaddingValues(vertical = 6.dp),
@@ -98,7 +94,7 @@ internal fun Panel(
         UiStyle.MATERIAL -> Card(
             modifier = outer,
             shape = RoundedCornerShape(12.dp),
-            colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerHigh.copy(alpha = .94f)),
+            colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerHigh),
         ) {
             Column(Modifier.padding(vertical = 6.dp), content = body)
         }

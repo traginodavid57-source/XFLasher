@@ -58,6 +58,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
@@ -171,11 +175,12 @@ class MainActivity : AppCompatActivity() {
                     val appearance = LocalAppearance.current
                     val glass = appearance.glass && composeNavVisible
                     val lightBars = !appearance.dark && composeNavVisible
-                    val navBackdrop = if (glass || (appearance.style == UiStyle.MIUIX && appearance.effects &&
-                        composeNavVisible && android.os.Build.VERSION.SDK_INT >= 31)) rememberLayerBackdrop() else null
-                    val blurMiuix = appearance.style == UiStyle.MIUIX && appearance.effects &&
-                        composeNavVisible && android.os.Build.VERSION.SDK_INT >= 31
-                    val buttons = if (glass || blurMiuix) rememberLayerBackdrop() else null
+                    val navBackdrop = if (glass) rememberLayerBackdrop() else null
+                    val frostedPanels = wallpaper.image != null && composeNavVisible &&
+                        (glass || (appearance.style == UiStyle.MIUIX && appearance.effects && Build.VERSION.SDK_INT >= 31))
+                    val panelBackdrop = if (frostedPanels) rememberLayerBackdrop() else null
+                    var navigationHeight by remember { mutableIntStateOf(0) }
+                    val contentBottom = with(LocalDensity.current) { navigationHeight.toDp() } + 12.dp
                     LaunchedEffect(Unit) { wallpaper.load() }
                     SideEffect {
                         androidx.core.view.WindowCompat.getInsetsController(window, window.decorView).apply {
@@ -188,14 +193,12 @@ class MainActivity : AppCompatActivity() {
                             if (navBackdrop != null) Modifier.layerBackdrop(navBackdrop) else Modifier
                         )) {
                             Box(Modifier.fillMaxSize().then(
-                                if (buttons != null) Modifier.layerBackdrop(buttons) else Modifier
+                                if (panelBackdrop != null) Modifier.layerBackdrop(panelBackdrop) else Modifier
                             ).background(MaterialTheme.colorScheme.background)) {
                                 WallpaperLayer(wallpaper, Modifier.fillMaxSize())
                             }
                             androidx.compose.runtime.CompositionLocalProvider(
-                                LocalButtonBackdrop provides buttons,
-                                // Glass samples the scene like its bar does; Miuix only needs blur over a wallpaper.
-                                LocalPanelBackdrop provides buttons.takeIf { glass || wallpaper.image != null },
+                                LocalPanelBackdrop provides panelBackdrop,
                             ) {
                                 Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(
                                     WindowInsetsSides.Top + WindowInsetsSides.Horizontal
@@ -203,9 +206,9 @@ class MainActivity : AppCompatActivity() {
                                     if (!composeNavVisible) {
                                         AndroidView({ legacyLayout }, Modifier.fillMaxSize().navigationBarsPadding())
                                     } else if (currentTab == 4) {
-                                        SettingsScreen(wallpaper = wallpaper, onLanguage = ::showLanguagePickerDialog,
+                                        SettingsScreen(wallpaper = wallpaper, contentBottom = contentBottom, onLanguage = ::showLanguagePickerDialog,
                                             onClearCache = ::clearTempCache)
-                                    } else MainPage()
+                                    } else MainPage(contentBottom)
                                 }
                             }
                         }
@@ -216,8 +219,8 @@ class MainActivity : AppCompatActivity() {
                                     .windowInsetsBottomHeight(WindowInsets.navigationBars).background(scrim))
                         }
                         if (composeNavVisible) Box(Modifier.align(Alignment.BottomCenter)
-                            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-                            .then(if (appearance.style != UiStyle.MIUIX) Modifier.navigationBarsPadding() else Modifier)) {
+                            .onSizeChanged { navigationHeight = it.height }
+                            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))) {
                             GlassBottomNavigation(selectedIndex = currentTab, backdrop = navBackdrop, onSelected = ::switchTab)
                         }
                     }
@@ -457,12 +460,12 @@ class MainActivity : AppCompatActivity() {
     }
 
     @Composable
-    private fun MainPage() {
+    private fun MainPage(contentBottom: Dp) {
         val colors = MaterialTheme.colorScheme
         val scroll = androidx.compose.runtime.key(currentTab, flashMenu) { rememberScrollState() }
         val inset = Modifier.padding(horizontal = 14.dp, vertical = 4.dp)
-        Column(Modifier.fillMaxSize().verticalScroll(scroll).navigationBarsPadding()
-            .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 112.dp),
+        Column(Modifier.fillMaxSize().verticalScroll(scroll)
+            .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = contentBottom),
             horizontalAlignment = Alignment.CenterHorizontally) {
             Column(Modifier.widthIn(max = 560.dp).fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(10.dp)) {

@@ -11,9 +11,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import com.kyant.backdrop.Backdrop
-import com.kyant.backdrop.backdrops.rememberCanvasBackdrop
-import com.xflasher.app.glass.LiquidButton
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Slider as MiuixSlider
 import top.yukonga.miuix.kmp.basic.TextButton as MiuixButton
@@ -61,7 +58,6 @@ internal class Appearance(private val prefs: SharedPreferences) {
 }
 
 internal val LocalAppearance = staticCompositionLocalOf<Appearance> { error("Missing XFlasherTheme") }
-internal val LocalButtonBackdrop = staticCompositionLocalOf<Backdrop?> { null }
 
 @Composable
 internal fun XFlasherTheme(content: @Composable () -> Unit) {
@@ -124,28 +120,6 @@ internal fun AppButton(
                 )
             },
         )
-        appearance.glass -> {
-            // Tinted glass keeps the wallpaper visible; only critical roles carry color.
-            val surface = when {
-                !enabled -> colors.surface.copy(alpha = .30f)
-                role == ButtonRole.PRIMARY -> Color(0xFF0A5FCB).copy(alpha = .70f)
-                role == ButtonRole.DESTRUCTIVE -> Color(0xFFB3202E).copy(alpha = .70f)
-                else -> colors.surface.copy(alpha = .44f)
-            }
-            val content = when {
-                !enabled -> colors.onSurface.copy(alpha = .38f)
-                role == ButtonRole.SECONDARY -> colors.onSurface
-                else -> Color.White
-            }
-            LiquidButton(
-                onClick = onClick, modifier = modifier,
-                backdrop = LocalButtonBackdrop.current ?: rememberCanvasBackdrop { drawRect(colors.surface) },
-                surfaceColor = surface,
-                shape = RoundedCornerShape(14.dp),
-                enabled = enabled,
-                isInteractive = enabled,
-            ) { Text(label, style = MaterialTheme.typography.labelLarge, color = content) }
-        }
         else -> {
             val shape = RoundedCornerShape(10.dp)
             when (role) {
