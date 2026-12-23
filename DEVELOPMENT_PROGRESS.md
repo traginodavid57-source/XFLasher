@@ -51,3 +51,9 @@ Rollback: git revert --no-commit 5d5abfa..HEAD && git commit.
 - A barra Glass mantém lente, gestos e animações do catálogo Backdrop 1.0.6 (896a94a). A barra Miuix usa FloatingNavigationBar sem backdrop extra. Material usa NavigationBar e NavigationBarItem oficiais em uma superfície flutuante; a toolbar Expressive foi avaliada, mas o componente de navegação mantém o indicador selecionado e os rótulos das cinco abas.
 - MainActivity mede a altura da barra e dos insets para definir a folga de rolagem em todas as abas. A separação entre conteúdo e controles segue o exemplo do Kotlin, com APIs Android.
 - b0c872b amplia Theme UI para visitar as cinco abas em cada tema. Build Debug 51448563624 e Theme UI 51448562103 em andamento. Rollback do refinamento atual: reverta b0c872b e 838b4c5, nessa ordem.
+
+### Resultado em 0bf3c51
+- O primeiro Theme UI encontrou a barra Miuix deslocada. 0bf3c51 eliminou a margem de sistema duplicada que o componente já incorpora.
+- Debug 51449508215 passou. Theme UI 51449514394 passou em API 29, 30, 31 e 35. Validou as cinco abas em cada estilo, modos do sistema/claro/escuro, oito switches, persistência, idiomas e rotação de Ajustes. API 35 validou wallpaper personalizado, desfoque, escurecimento, reset e remoção.
+- Capturas revisadas na API 35 para Glass, Miuix, Material e wallpaper. Os quatro buffers de crash estavam vazios. Pendentes: validação em Mali, medição de fluidez, análise dedicada de ANR/renderização, recortes e fontes grandes, rotação de todas as abas e wallpaper do sistema em hardware físico.
+- Rollback da interface nesta rodada: git revert 0bf3c51 b0c872b 838b4c5.
