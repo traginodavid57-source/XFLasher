@@ -6,6 +6,15 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      variant:
+        description: 'Qual APK gerar?'
+        type: choice
+        default: debug
+        options:
+          - debug
+          - release
+          - ambos
   release:
     types: [published]
 
@@ -52,11 +61,13 @@ jobs:
         run: sed -i '/android.aapt2FromMavenOverride/d' gradle.properties
 
       - name: Build Debug APK
+        if: inputs.variant != 'release'
         run: ./gradlew assembleDebug
         env:
           GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx3g -Dorg.gradle.daemon=false"
 
       - name: Upload Debug APK
+        if: inputs.variant != 'release'
         uses: actions/upload-artifact@v4
         with:
           name: XFLasher-debug
@@ -65,10 +76,12 @@ jobs:
 
       - name: Build Release APK (optional - fails without keystore)
         id: release_build
+        if: inputs.variant != 'debug'
         run: ./gradlew assembleRelease
         env:
           GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx3g -Dorg.gradle.daemon=false"
-        continue-on-error: true
+        # Sozinho, o Release precisa falhar de verdade; junto do Debug ele é opcional.
+        continue-on-error: ${{ inputs.variant != 'release' }}
 
       - name: Report optional release build failure
         if: steps.release_build.outcome == 'failure'
