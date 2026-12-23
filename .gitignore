@@ -13,3 +13,6 @@ keystore.properties
 *.keystore
 .acside/
 .kotlin/
+
+# Android APK files
+*.apk
