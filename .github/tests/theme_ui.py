@@ -63,6 +63,19 @@ def tap(label, *, scroll=False):
     time.sleep(1)
 
 
+def tap_choice(label, options):
+    try:
+        tap(label)
+    except ValueError:
+        if label != options[-1]:
+            raise
+        # Some emulator windows clip the last sheet row in UIAutomator.
+        x, first = locate(options[0])
+        _, second = locate(options[1])
+        shell('input', 'tap', x, second + (second - first))
+        time.sleep(1)
+
+
 def launch():
     shell('am', 'start', '-W', '-n', PKG + '/.MainActivity')
     time.sleep(3)
@@ -152,10 +165,10 @@ def check():
         ('Liquid Glass', 'GLASS', 'System default', 'AUTO'),
     ):
         tap('Interface style')
-        tap(style)
+        tap_choice(style, ("Liquid Glass", "Miuix (HyperOS)", "Material 3"))
         assert prefs()['ui_style'] == key, prefs()
         tap('Color mode')
-        tap(mode)
+        tap_choice(mode, ("System default", "Light", "Dark"))
         assert prefs()['color_mode'] == value, prefs()
         shot(key)
         for i, title in enumerate(['Root status', 'Flash Center', 'Backup Center', 'About XFLasher', 'Appearance']):
