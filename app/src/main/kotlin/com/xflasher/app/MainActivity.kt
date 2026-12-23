@@ -1,5 +1,7 @@
 package com.xflasher.app
 
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.LaunchedEffect
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -119,6 +121,7 @@ class MainActivity : AppCompatActivity() {
     private var currentTab by mutableIntStateOf(0)
     private var isBusyNow: Boolean = false
     private var composeNavVisible by mutableStateOf(true)
+    private val wallpaper by lazy { Wallpaper(this) }
     private val glassKey = "liquid_glass"
     private var glassEnabled by mutableStateOf(true)
 
@@ -176,10 +179,17 @@ class MainActivity : AppCompatActivity() {
                 val navBackdrop = if (glassEnabled && composeNavVisible && Build.VERSION.SDK_INT >= 31) {
                     rememberLayerBackdrop()
                 } else null
+                LaunchedEffect(wallpaper.version) { wallpaper.load() }
+                SideEffect {
+                    legacyLayout.setBackgroundColor(
+                        if (wallpaper.image != null) Color.TRANSPARENT else getColor(R.color.unslop_bg)
+                    )
+                }
                 Box(Modifier.fillMaxSize()) {
                     Box(Modifier.fillMaxSize().then(
                         if (navBackdrop != null) Modifier.layerBackdrop(navBackdrop) else Modifier
                     )) {
+                        WallpaperLayer(wallpaper, Modifier.fillMaxSize())
                         AndroidView(
                             factory = { legacyLayout },
                             modifier = Modifier.fillMaxSize(),
@@ -188,6 +198,7 @@ class MainActivity : AppCompatActivity() {
                             SettingsScreen(
                                 glass = glassEnabled && Build.VERSION.SDK_INT >= 31,
                                 onGlassChange = { glassEnabled = it },
+                                wallpaper = wallpaper,
                                 onLanguage = ::showLanguagePickerDialog,
                                 onClearCache = ::clearTempCache,
                             )
@@ -197,11 +208,12 @@ class MainActivity : AppCompatActivity() {
                         visible = composeNavVisible,
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
-                            .navigationBarsPadding(),
+                            .then(if (glassEnabled) Modifier.navigationBarsPadding() else Modifier),
                     ) {
                         GlassBottomNavigation(
                             selectedIndex = currentTab,
                             backdrop = navBackdrop,
+                            material = !glassEnabled,
                             onSelected = ::switchTab,
                         )
                     }

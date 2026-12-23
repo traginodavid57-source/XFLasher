@@ -8,6 +8,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -26,6 +29,7 @@ private val Accent = Color(0xFF83B9FF)
 internal fun SettingsScreen(
     glass: Boolean,
     onGlassChange: (Boolean) -> Unit,
+    wallpaper: Wallpaper,
     onLanguage: () -> Unit,
     onClearCache: () -> Unit,
 ) {
@@ -34,33 +38,46 @@ internal fun SettingsScreen(
     var fontSize by remember { mutableIntStateOf(prefs.getInt("terminal_font_size", 11)) }
 
     @Composable
-    fun Toggle(title: String, subtitle: String, key: String, default: Boolean, onChange: (Boolean) -> Unit = {}) {
+    fun Toggle(title: String, subtitle: String, key: String, default: Boolean) {
         var checked by remember { mutableStateOf(prefs.getBoolean(key, default)) }
         SettingRow(title, subtitle) {
             GlassToggle(title, checked, glass) {
                 checked = it
                 prefs.edit().putBoolean(key, it).apply()
-                onChange(it)
             }
         }
     }
 
+    MaterialTheme(colorScheme = darkColorScheme(primary = Accent)) {
     Column(
-        Modifier.fillMaxSize().background(Screen)
+        Modifier.fillMaxSize().background(if (wallpaper.image == null) Screen else Color.Transparent)
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .verticalScroll(rememberScrollState())
-            .padding(bottom = 84.dp),
+            .padding(bottom = 96.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Column(Modifier.widthIn(max = 560.dp).fillMaxWidth().padding(horizontal = 16.dp)) {
             Text(Lang.t("Settings", "Pengaturan"), Modifier.padding(top = 16.dp), color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
 
             Section(Lang.t("Appearance", "Tampilan"))
-            Toggle("Liquid Glass", Lang.t("Glass effects on the navigation bar and switches", "Efek kaca pada navigasi dan sakelar"), "liquid_glass", true, onGlassChange)
+            var liquid by remember { mutableStateOf(prefs.getBoolean("liquid_glass", true)) }
+            listOf(true to "Liquid Glass", false to "Material 3").forEach { (value, name) ->
+                val choose = {
+                    liquid = value
+                    prefs.edit().putBoolean("liquid_glass", value).apply()
+                    onGlassChange(value)
+                }
+                SettingRow(name, Lang.t("Navigation and switch style", "Gaya navigasi dan sakelar"), onClick = choose) {
+                    RadioButton(selected = liquid == value, onClick = choose)
+                }
+            }
             SettingRow(Lang.t("Terminal font size", "Ukuran font terminal"), "${fontSize}sp", onClick = {
                 fontSize = when (fontSize) { 11 -> 13; 13 -> 15; else -> 11 }
                 prefs.edit().putInt("terminal_font_size", fontSize).apply()
             })
+
+            Section("Wallpaper")
+            WallpaperControls(wallpaper)
 
             Section(Lang.t("General", "Umum"))
             SettingRow(Lang.t("Language", "Bahasa"), if (Lang.isIndo()) "Bahasa Indonesia" else "English", onClick = onLanguage)
@@ -76,14 +93,15 @@ internal fun SettingsScreen(
             SettingRow(Lang.t("Clear temporary files", "Bersihkan file sementara"), Lang.t("Removes the selected .img / .zip copies", "Menghapus salinan .img / .zip terpilih"), onClick = onClearCache)
         }
     }
+    }
 }
 
 @Composable
 private fun Section(title: String) =
-    Text(title, Modifier.padding(top = 20.dp, bottom = 6.dp), color = Accent, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+    Text(title, Modifier.padding(top = 20.dp, bottom = 6.dp).background(Screen).padding(horizontal = 4.dp), color = Accent, fontSize = 13.sp, fontWeight = FontWeight.Medium)
 
 @Composable
-private fun SettingRow(title: String, subtitle: String, onClick: (() -> Unit)? = null, trailing: @Composable () -> Unit = {}) {
+internal fun SettingRow(title: String, subtitle: String, onClick: (() -> Unit)? = null, trailing: @Composable () -> Unit = {}) {
     Row(
         Modifier.fillMaxWidth().background(RowColor)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)

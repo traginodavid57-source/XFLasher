@@ -4,8 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -29,6 +28,7 @@ private data class NavItem(val label: String, val icon: androidx.compose.ui.grap
 internal fun GlassBottomNavigation(
     selectedIndex: Int,
     backdrop: Backdrop?,
+    material: Boolean,
     onSelected: (Int) -> Unit,
 ) {
     val items = listOf(
@@ -38,6 +38,21 @@ internal fun GlassBottomNavigation(
         NavItem(Lang.t("About", "Tentang"), Icons.Filled.Info),
         NavItem(Lang.t("Settings", "Setelan"), Icons.Filled.Settings),
     )
+    if (material) {
+        MaterialTheme(colorScheme = darkColorScheme()) {
+            NavigationBar {
+                items.forEachIndexed { index, item ->
+                    NavigationBarItem(
+                        selected = index == selectedIndex,
+                        onClick = { onSelected(index) },
+                        icon = { Icon(item.icon, null) },
+                        label = { Text(item.label, maxLines = 1) },
+                    )
+                }
+            }
+        }
+        return
+    }
     val panel = Modifier.padding(start = 19.dp, end = 19.dp, bottom = 10.dp)
         .widthIn(max = 480.dp).fillMaxWidth().selectableGroup()
     val tabs: @Composable RowScope.() -> Unit = {
