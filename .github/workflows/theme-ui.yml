@@ -1,5 +1,6 @@
 name: Theme UI
 on:
+  workflow_dispatch:
   push:
     branches: [feature/miuix-theme]
     paths: ['.github/tests/theme_ui.py', '.github/workflows/theme-ui.yml']
@@ -7,9 +8,44 @@ permissions:
   contents: read
   actions: read
 jobs:
+  artifact:
+    if: github.ref == 'refs/heads/feature/miuix-theme'
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.resolve.outputs.run }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 10
+      - name: Match the latest successful Build APK to the source being tested
+        id: resolve
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for attempt in {1..48}; do
+            read -r run sha status result < <(gh run list -w build.yml -b "$GITHUB_REF_NAME" -L 1 \
+              --json databaseId,headSha,status,conclusion --jq '.[0] | [.databaseId, .headSha, .status, .conclusion] | @tsv')
+            if git cat-file -e "$sha" && git diff --quiet "$sha" HEAD -- . ':!.github' ':!*.md'; then
+              if [[ "$status" = completed ]]; then
+                echo "Build APK $run ($sha) $result" >> "$GITHUB_STEP_SUMMARY"
+                [[ "$result" = success ]] || exit 1
+                echo "run=$run" >> "$GITHUB_OUTPUT"
+                exit 0
+              fi
+            fi
+            sleep 15
+          done
+          echo "::error::Dispatch Build APK on the same source revision and rerun this job."
+          exit 1
   visual:
+    needs: artifact
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [29, 30, 31, 35]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -19,13 +55,13 @@ jobs:
           mkdir shots
       - uses: actions/download-artifact@v4
         with:
+          run-id: ${{ needs.artifact.outputs.run }}
+          github-token: ${{ github.token }}
           name: XFLasher-debug
           path: app/build/outputs/apk/debug
-          run-id: 51371404976
-          github-token: ${{ github.token }}
       - uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 35
+          api-level: ${{ matrix.api }}
           arch: x86_64
           profile: pixel_5
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
@@ -33,5 +69,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: shots-35
+          name: shots-${{ matrix.api }}
           path: shots
+          retention-days: 7

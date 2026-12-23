@@ -29,17 +29,26 @@ def nodes():
     return ET.fromstring(xml).iter('node')
 
 
-def locate(label):
+def locate(label, *, scroll=False):
     for n in nodes():
         if label in (n.get('text'), n.get('content-desc')):
             x, y, r, b = map(int, re.findall(r'\d+', n.get('bounds')))
-            if r > x and b > y:
+            if r > x and b > y and (not scroll or 110 < (y+b)//2 < 1300):
                 return (x+r)//2, (y+b)//2
     raise ValueError(label)
 
 
-def tap(label):
-    shell('input', 'tap', *locate(label))
+def tap(label, *, scroll=False):
+    for attempt in range(5):
+        try:
+            x, y = locate(label, scroll=scroll)
+            break
+        except ValueError:
+            if not scroll or attempt == 4:
+                raise
+            shell('input', 'swipe', 350, 1190, 350, 640, 500)
+            time.sleep(1)
+    shell('input', 'tap', x, y)
     time.sleep(1)
 
 
@@ -54,27 +63,104 @@ def prefs():
 
 
 def tab(index):
+    # Fixed centers in our 720x1600, 320 dpi emulator profile.
     shell('input', 'tap', 102 + index * 129, 1420)
     time.sleep(1)
+
+
+def check_wallpaper():
+    # Seed MediaStore with a non-sensitive screenshot from this disposable emulator.
+    fixture = '/sdcard/Pictures/theme-test.png'
+    adb('push', SHOTS / 'home.png', fixture)
+    shell('am', 'broadcast', '-a', 'android.intent.action.MEDIA_SCANNER_SCAN_FILE',
+          '-d', 'file://' + fixture)
+    time.sleep(2)
+    tap('Choose image', scroll=True)
+    shot('picker')
+    for n in nodes():
+        if n.get('package') == PKG:
+            continue
+        if (n.get('text') == 'theme-test.png'
+                or n.get('resource-id').endswith(('/icon_thumbnail', '/image_thumbnail'))
+                or 'photo taken' in n.get('content-desc', '').lower()):
+            x, y, r, b = map(int, re.findall(r'\d+', n.get('bounds')))
+            shell('input', 'tap', (x+r)//2, (y+b)//2)
+            break
+    else:
+        raise AssertionError('Test image missing from native picker')
+    time.sleep(2)
+    assert b'wallpaper' in shell('run-as', PKG, 'ls', 'files')
+    shell('input', 'swipe', 350, 1190, 350, 430, 500)
+    shot('preview')
+    sliders = [n for n in nodes() if n.get('class') == 'android.widget.SeekBar']
+    assert len(sliders) == 2
+    for n in sliders:
+        x, y, r, b = map(int, re.findall(r'\d+', n.get('bounds')))
+        assert 100 < (y+b)//2 < 1300
+        shell('input', 'swipe', (x+r)//2, (y+b)//2, x+(r-x)//4, (y+b)//2, 400)
+    shot('blur')
+    assert 0 < float(prefs()['wallpaper_dim']) < 0.5
+    assert float(prefs()['wallpaper_blur']) > 0
+    shell('am', 'force-stop', PKG)
+    launch()
+    shot('wallpaper-restart')
+    tab(4)
+    tap('Reset', scroll=True)
+    assert float(prefs()['wallpaper_blur']) == 0
+    assert float(prefs()['wallpaper_dim']) == 0.55
+    tap('Remove', scroll=True)
+    assert b'wallpaper' not in shell('run-as', PKG, 'ls', 'files')
+    shot('wallpaper-removed')
 
 
 def check():
     launch()
     shot('home')
-    for i, label in enumerate(['flash', 'backup', 'about', 'settings'], 1):
+    locate('Root status')
+    for i, title in enumerate(['Flash Center', 'Backup Center', 'About XFLasher', 'Appearance'], 1):
         tab(i)
-        shot(label)
-    tap('Material 3')
-    shot('material')
+        shot(['home', 'flash', 'backup', 'about', 'settings'][i])
+        locate(title)
+    for style, key, mode, value in (
+        ('Material 3', 'MATERIAL', 'Light', 'LIGHT'),
+        ('Miuix (HyperOS)', 'MIUIX', 'Dark', 'DARK'),
+        ('Liquid Glass', 'GLASS', 'System default', 'AUTO'),
+    ):
+        tap('Interface style')
+        tap(style)
+        assert prefs()['ui_style'] == key, prefs()
+        tap('Color mode')
+        tap(mode)
+        assert prefs()['color_mode'] == value, prefs()
+        shot(key)
+    tap('Glass effects')
     assert prefs()['liquid_glass'] == 'false'
-    tap('Liquid Glass')
-    assert prefs()['liquid_glass'] == 'true'
+    shot('effects-off')
+    tap('Glass effects')
     tap('Terminal font size')
-    size = prefs()['terminal_font_size']
+    expected = {'liquid_glass': 'true', 'terminal_font_size': '13',
+                'ui_style': 'GLASS', 'color_mode': 'AUTO'}
+    for label, key, default in (
+        ('Keep screen on while flashing', 'keep_screen_on', True),
+        ('Terminal animation', 'enable_anim', True),
+        ('Vibrate when flash completes', 'vibrate_done', True),
+        ('Save log', 'save_log_file', True),
+        ('Back up before .img flash', 'auto_backup', False),
+        ('Check partition and .img size', 'check_size', True),
+        ('Reboot after successful flash', 'auto_reboot', False),
+    ):
+        tap(label, scroll=True)
+        expected[key] = str(not default).lower()
+        assert prefs()[key] == expected[key], (label, prefs())
+        if key == 'auto_reboot':
+            tap(label, scroll=True)
+            expected[key] = 'false'
+    shot('advanced')
     shell('am', 'force-stop', PKG)
     launch()
     tab(4)
-    assert prefs()['terminal_font_size'] == size
+    assert expected.items() <= prefs().items(), prefs()
+    locate('13sp')
     shell('settings', 'put', 'system', 'accelerometer_rotation', 0)
     shell('settings', 'put', 'system', 'user_rotation', 1)
     time.sleep(2)
@@ -82,20 +168,36 @@ def check():
     shell('settings', 'put', 'system', 'user_rotation', 0)
     time.sleep(2)
     shot('portrait')
-    tap('Language')
-    tap('Bahasa Indonesia')
-    shot('indonesian')
-    assert prefs()['app_language'] == 'id'
-    locate('Tampilan')
+    for label, language, tag, title in (
+        ('Language', 'Bahasa Indonesia', 'id', 'Tampilan'),
+        ('Bahasa', 'Português (Brasil)', 'pt-BR', 'Aparência'),
+        ('Idioma', 'English', 'en', 'Appearance'),
+    ):
+        tap(label, scroll=True)
+        tap(language)
+        time.sleep(2)
+        shell('input', 'swipe', 330, 320, 330, 1200, 400)
+        shot(tag)
+        assert prefs()['app_language'] == tag, prefs()
+        locate(title)
+        if tag == 'pt-BR':
+            shell('am', 'force-stop', PKG)
+            launch()
+            shot('home-pt')
+            tab(4)
+            locate(title)
 
 
-assert shell('getprop', 'ro.kernel.qemu').strip() == b'1'
+if not any(shell('getprop', prop).strip() == b'1' for prop in ('ro.kernel.qemu', 'ro.boot.qemu')):
+    raise RuntimeError('Refusing to run outside an Android emulator')
 shell('wm', 'size', '720x1600')
 shell('wm', 'density', '320')
 shell('cmd', 'uimode', 'night', 'yes')
 adb('install', '-r', 'app/build/outputs/apk/debug/app-debug.apk')
 try:
     check()
+    if int(shell('getprop', 'ro.build.version.sdk')) >= 35:
+        check_wallpaper()
 finally:
     shot('last')
     (SHOTS / 'crash.txt').write_bytes(adb('logcat', '-d', '-b', 'crash'))
