@@ -40,3 +40,8 @@ Verificar aparelhos reais ARM64/Mali, recortes, wallpapers protegidos, permissõ
 
 Pendente: Build APK e Theme UI (29/30/31/35); revisar capturas; diálogos programáticos (partição, risco, backup, reboot), diálogo de idioma e terminal não foram redesenhados; vídeo de referência e capturas antigas não foram analisados. Desempenho: cada painel visível aplica um blur próprio; medir rolagem em Ajustes no Mali. Conferir nav Miuix em telas < 342 dp ou fonte grande, e sliders do teste de wallpaper.
 Rollback: git revert --no-commit 5d5abfa..HEAD && git commit.
+
+## Validação do refinamento (d26d7f2)
+- Build APK passou. Theme UI passou nas APIs 29, 30 e 31. A API 35 falhou por ANR do Quickstep (launcher do emulador), crash.txt vazio; lente e wallpaper na 35 seguem sem validação.
+- Revisão das capturas 31: corrigidos cores de superfície do Miuix, cards só de título e divisores sobrando. Teste agora dispensa ANR de outros apps. Correções ainda não compiladas.
+- Pendente: capturas com wallpaper (API 35), que é onde o vidro e o blur localizado aparecem.

@@ -23,10 +23,21 @@ def shot(name):
 
 
 def nodes():
-    shell('uiautomator', 'dump', '/sdcard/ui.xml')
-    xml = adb('exec-out', 'cat', '/sdcard/ui.xml')
-    (SHOTS / 'last.xml').write_bytes(xml)
-    return ET.fromstring(xml).iter('node')
+    for _ in range(3):
+        shell('uiautomator', 'dump', '/sdcard/ui.xml')
+        xml = adb('exec-out', 'cat', '/sdcard/ui.xml')
+        (SHOTS / 'last.xml').write_bytes(xml)
+        found = list(ET.fromstring(xml).iter('node'))
+        # Dismiss emulator ANR dialogs (e.g. Quickstep), never one about XFLasher.
+        hung = [n.get('text') for n in found
+                if n.get('package') == 'android' and "isn't responding" in n.get('text', '')]
+        wait = [n for n in found if n.get('package') == 'android' and n.get('text') == 'Wait']
+        if not hung or not wait or any('XFLasher' in t for t in hung):
+            break
+        x, y, r, b = map(int, re.findall(r'\d+', wait[0].get('bounds')))
+        shell('input', 'tap', (x+r)//2, (y+b)//2)
+        time.sleep(3)
+    return found
 
 
 def locate(label, *, scroll=False):
