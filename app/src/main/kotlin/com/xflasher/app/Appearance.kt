@@ -16,7 +16,6 @@ import com.kyant.backdrop.drawBackdrop
 import com.kyant.backdrop.effects.blur
 import com.kyant.backdrop.effects.lens
 import com.kyant.shapes.Capsule
-import com.xflasher.app.glass.LiquidButton
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.dp
 import androidx.compose.material3.*
@@ -133,27 +132,6 @@ internal fun AppButton(
                 )
             },
         )
-        appearance.glass && enabled -> {
-            val surface = when (role) {
-                ButtonRole.PRIMARY -> colors.primary
-                ButtonRole.SECONDARY -> colors.surfaceContainerHigh
-                ButtonRole.DESTRUCTIVE -> colors.error
-            }
-            val content = when (role) {
-                ButtonRole.PRIMARY -> colors.onPrimary
-                ButtonRole.SECONDARY -> colors.onSurface
-                ButtonRole.DESTRUCTIVE -> colors.onError
-            }
-            LiquidButton(
-                onClick = onClick,
-                backdrop = LocalPanelBackdrop.current ?: rememberCanvasBackdrop { drawRect(colors.background) },
-                modifier = modifier,
-                shape = RoundedCornerShape(14.dp),
-                surfaceColor = surface.copy(alpha = .88f),
-            ) {
-                Text(label, color = content, style = MaterialTheme.typography.labelLarge)
-            }
-        }
         else -> {
             val shape = RoundedCornerShape(10.dp)
             when (role) {

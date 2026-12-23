@@ -130,7 +130,8 @@ private fun ToggleRow(title: String, subtitle: String, checked: Boolean, onChang
         )
     } else {
         SettingRow(title, subtitle, onClick = { onChange(!checked) }) {
-            androidx.compose.material3.Switch(checked, onCheckedChange = null)
+            if (appearance.glass) GlassToggle(title, checked, glass = true, onChange = onChange)
+            else androidx.compose.material3.Switch(checked, onCheckedChange = null)
         }
     }
 }
