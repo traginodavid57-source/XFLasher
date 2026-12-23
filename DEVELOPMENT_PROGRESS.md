@@ -72,3 +72,7 @@ Rollback: git revert --no-commit 5d5abfa..HEAD && git commit.
 ### Ajuste pela gravação
 - 3822f77 usa o painel flutuante WindowBottomSheet nos três estilos e restaura o blur da navegação Miuix quando os efeitos estão ligados e a API suporta. Miuix 0.8.7 e Kyant Backdrop mantidos.
 - Debug 51463729091 compilado. Theme UI 51463736657 passou nas APIs 29, 30 e 31. Na API 35, a navegação pelos três estilos passou. A automação parou ao procurar 13sp depois de reabrir Ajustes. As capturas mostram um ANR do Quickstep durante o teste. Buffer de crash vazio. Reexecução isolada iniciada.
+
+### Controles Liquid Glass restaurados
+- dd51ded restaura LiquidButton e adiciona polegar óptico aos sliders de wallpaper no tema Glass, respeitando o toggle de efeitos e o fallback pré-API 31. A lógica de interação e acessibilidade dos sliders continua no componente Material.
+- Build Debug 51466374744 e Theme UI 51466381080 passaram, incluindo movimentação e persistência dos sliders na API 35. Pendente inspeção da refração em hardware físico.
