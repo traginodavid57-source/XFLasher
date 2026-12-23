@@ -60,8 +60,9 @@ fun LiquidBottomTabs(
     modifier: Modifier = Modifier,
     content: @Composable RowScope.() -> Unit
 ) {
-    val accentColor = Color(0xFF65ABFF)
-    val containerColor = Color(0x5913151D)
+    val dark = com.xflasher.app.LocalAppearance.current.dark
+    val accentColor = if (dark) Color(0xFF65ABFF) else Color(0xFF0055B4)
+    val containerColor = if (dark) Color(0x5913151D) else Color(0x87F5F8FF)
 
     val tabsBackdrop = rememberLayerBackdrop()
 

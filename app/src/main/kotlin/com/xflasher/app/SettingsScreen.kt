@@ -8,7 +8,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
-import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.res.stringResource
+import top.yukonga.miuix.kmp.basic.BasicComponent
+import top.yukonga.miuix.kmp.basic.RadioButton as MiuixRadio
+import top.yukonga.miuix.kmp.extra.SuperSwitch
+import top.yukonga.miuix.kmp.extra.WindowDialog
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
@@ -20,19 +26,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val Screen = Color(0xFF0D0E13)
-private val RowColor = Color(0xFF181A22) // must match the GlassToggle backdrop
-private val Muted = Color(0xFF9CA3AF)
-private val Accent = Color(0xFF83B9FF)
-
 @Composable
 internal fun SettingsScreen(
-    glass: Boolean,
-    onGlassChange: (Boolean) -> Unit,
     wallpaper: Wallpaper,
     onLanguage: () -> Unit,
     onClearCache: () -> Unit,
 ) {
+    val appearance = LocalAppearance.current
+    val colors = MaterialTheme.colorScheme
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("xflasher_prefs", Context.MODE_PRIVATE) }
     var fontSize by remember { mutableIntStateOf(prefs.getInt("terminal_font_size", 11)) }
@@ -40,79 +41,129 @@ internal fun SettingsScreen(
     @Composable
     fun Toggle(title: String, subtitle: String, key: String, default: Boolean) {
         var checked by remember { mutableStateOf(prefs.getBoolean(key, default)) }
-        SettingRow(title, subtitle) {
-            GlassToggle(title, checked, glass) {
-                checked = it
-                prefs.edit().putBoolean(key, it).apply()
-            }
+        ToggleRow(title, subtitle, checked) {
+            checked = it
+            prefs.edit().putBoolean(key, it).apply()
         }
     }
 
-    MaterialTheme(colorScheme = darkColorScheme(primary = Accent)) {
     Column(
-        Modifier.fillMaxSize().background(if (wallpaper.image == null) Screen else Color.Transparent)
+        Modifier.fillMaxSize().background(if (wallpaper.image == null) colors.background else Color.Transparent)
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .verticalScroll(rememberScrollState())
             .padding(bottom = 96.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Column(Modifier.widthIn(max = 560.dp).fillMaxWidth().padding(horizontal = 16.dp)) {
-            Text(Lang.t("Settings", "Pengaturan"), Modifier.padding(top = 16.dp), color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.settings_title), Modifier.padding(top = 16.dp).background(colors.background), color = colors.onBackground, fontSize = 22.sp, fontWeight = FontWeight.Bold)
 
-            Section(Lang.t("Appearance", "Tampilan"))
-            var liquid by remember { mutableStateOf(prefs.getBoolean("liquid_glass", true)) }
-            listOf(true to "Liquid Glass", false to "Material 3").forEach { (value, name) ->
-                val choose = {
-                    liquid = value
-                    prefs.edit().putBoolean("liquid_glass", value).apply()
-                    onGlassChange(value)
-                }
-                SettingRow(name, Lang.t("Navigation and switch style", "Gaya navigasi dan sakelar"), onClick = choose) {
-                    RadioButton(selected = liquid == value, onClick = choose)
-                }
+            Section(stringResource(R.string.ui_appearance))
+            ChoiceRow(stringResource(R.string.style_title), UiStyle.entries.map { it.title }, appearance.style.ordinal) {
+                appearance.selectStyle(UiStyle.entries[it])
             }
-            SettingRow(Lang.t("Terminal font size", "Ukuran font terminal"), "${fontSize}sp", onClick = {
+            ChoiceRow(stringResource(R.string.mode_title), ColorMode.entries.map { stringResource(it.title) }, appearance.mode.ordinal) {
+                appearance.selectMode(ColorMode.entries[it])
+            }
+            ToggleRow(
+                stringResource(R.string.optical_effects),
+                stringResource(R.string.optical_effects_summary),
+                appearance.effects,
+                appearance::enableEffects,
+            )
+            SettingRow(stringResource(R.string.ui_terminal_font_size), "${fontSize}sp", onClick = {
                 fontSize = when (fontSize) { 11 -> 13; 13 -> 15; else -> 11 }
                 prefs.edit().putInt("terminal_font_size", fontSize).apply()
             })
 
-            Section("Wallpaper")
+            Section(stringResource(R.string.wallpaper_category))
             WallpaperControls(wallpaper)
 
-            Section(Lang.t("General", "Umum"))
-            SettingRow(Lang.t("Language", "Bahasa"), if (Lang.isIndo()) "Bahasa Indonesia" else "English", onClick = onLanguage)
-            Toggle(Lang.t("Keep screen on while flashing", "Layar tetap menyala saat flash"), Lang.t("Keep the display awake", "Layar tidak mati"), "keep_screen_on", true)
-            Toggle(Lang.t("Terminal animation", "Animasi terminal"), Lang.t("Status and spinner during flashing", "Status dan spinner saat flashing"), "enable_anim", true)
-            Toggle(Lang.t("Vibrate when flash completes", "Getar saat flash selesai"), Lang.t("Vibrate when flashing finishes", "Bergetar ketika flashing berakhir"), "vibrate_done", true)
-            Toggle(Lang.t("Save log", "Simpan log"), "/sdcard/XFLasher_logs/", "save_log_file", true)
+            Section(stringResource(R.string.ui_general))
+            SettingRow(stringResource(R.string.ui_language), Lang.displayName(), onClick = onLanguage)
+            Toggle(stringResource(R.string.ui_keep_screen_on_while_flashing), stringResource(R.string.ui_keep_the_display_awake), "keep_screen_on", true)
+            Toggle(stringResource(R.string.ui_terminal_animation), stringResource(R.string.ui_status_and_spinner_during_flashing), "enable_anim", true)
+            Toggle(stringResource(R.string.ui_vibrate_when_flash_completes), stringResource(R.string.ui_vibrate_when_flashing_finishes), "vibrate_done", true)
+            Toggle(stringResource(R.string.ui_save_log), "/sdcard/XFLasher_logs/", "save_log_file", true)
 
-            Section(Lang.t("Advanced", "Lanjutan"))
-            Toggle(Lang.t("Back up before .img flash", "Backup sebelum flash .img"), Lang.t("Back up the target partition before writing", "Backup partisi target sebelum menulis"), "auto_backup", false)
-            Toggle(Lang.t("Check partition and .img size", "Cek ukuran partisi dan .img"), Lang.t("Compare sizes before flashing", "Bandingkan ukuran sebelum flash"), "check_size", true)
-            Toggle(Lang.t("Reboot after successful flash", "Reboot setelah flash sukses"), Lang.t("Reboots 1.5 s after success", "Reboot 1,5 detik setelah sukses"), "auto_reboot", false)
-            SettingRow(Lang.t("Clear temporary files", "Bersihkan file sementara"), Lang.t("Removes the selected .img / .zip copies", "Menghapus salinan .img / .zip terpilih"), onClick = onClearCache)
+            Section(stringResource(R.string.ui_advanced))
+            Toggle(stringResource(R.string.ui_back_up_before_img_flash), stringResource(R.string.ui_back_up_the_target_partition_before_writing), "auto_backup", false)
+            Toggle(stringResource(R.string.ui_check_partition_and_img_size), stringResource(R.string.ui_compare_sizes_before_flashing), "check_size", true)
+            Toggle(stringResource(R.string.ui_reboot_after_successful_flash), stringResource(R.string.ui_reboots_1_5_s_after_success), "auto_reboot", false)
+            SettingRow(stringResource(R.string.ui_clear_temporary_files), stringResource(R.string.ui_removes_the_selected_img_zip_copies), onClick = onClearCache)
         }
-    }
     }
 }
 
 @Composable
 private fun Section(title: String) =
-    Text(title, Modifier.padding(top = 20.dp, bottom = 6.dp).background(Screen).padding(horizontal = 4.dp), color = Accent, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+    Text(title, Modifier.padding(top = 20.dp, bottom = 6.dp).background(MaterialTheme.colorScheme.background).padding(horizontal = 4.dp), color = MaterialTheme.colorScheme.primary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
 
 @Composable
 internal fun SettingRow(title: String, subtitle: String, onClick: (() -> Unit)? = null, trailing: @Composable () -> Unit = {}) {
+    val colors = MaterialTheme.colorScheme
+    if (LocalAppearance.current.style == UiStyle.MIUIX) {
+        BasicComponent(
+            modifier = Modifier.background(colors.surface),
+            title = title, summary = subtitle.ifBlank { null }, onClick = onClick,
+            endActions = { trailing() },
+        )
+        return
+    }
     Row(
-        Modifier.fillMaxWidth().background(RowColor)
+        Modifier.fillMaxWidth().background(colors.surfaceContainer)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .heightIn(min = 56.dp).padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f).padding(end = 8.dp)) {
-            Text(title, color = Color.White, fontSize = 14.sp)
-            Text(subtitle, color = Muted, fontSize = 12.sp, lineHeight = 16.sp)
+            Text(title, color = colors.onSurface, fontSize = 14.sp)
+            if (subtitle.isNotBlank()) Text(subtitle, color = colors.onSurfaceVariant, fontSize = 12.sp, lineHeight = 16.sp)
         }
         trailing()
     }
-    HorizontalDivider(color = Screen)
+    HorizontalDivider(color = colors.outlineVariant)
+}
+
+@Composable
+private fun ToggleRow(title: String, subtitle: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    val appearance = LocalAppearance.current
+    if (appearance.style == UiStyle.MIUIX) {
+        SuperSwitch(
+            checked, onChange, title, summary = subtitle,
+            modifier = Modifier.background(MaterialTheme.colorScheme.surface),
+        )
+    } else {
+        SettingRow(title, subtitle, onClick = { onChange(!checked) }) {
+            GlassToggle(title, checked, appearance.glass, onChange)
+        }
+    }
+}
+
+@Composable
+private fun ChoiceRow(title: String, choices: List<String>, selected: Int, select: (Int) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    SettingRow(title, choices[selected], onClick = { open = true })
+    val miuix = LocalAppearance.current.style == UiStyle.MIUIX
+    val options: @Composable () -> Unit = {
+        Column(Modifier.verticalScroll(rememberScrollState())) {
+            choices.forEachIndexed { index, label ->
+                SettingRow(label, "", onClick = { open = false; select(index) }) {
+                    if (miuix) MiuixRadio(index == selected, null)
+                    else RadioButton(index == selected, null)
+                }
+            }
+        }
+    }
+    if (miuix) {
+        WindowDialog(show = open, title = title, onDismissRequest = { open = false }, content = options)
+    } else if (open) {
+        AlertDialog(
+            onDismissRequest = { open = false },
+            title = { Text(title) },
+            text = options,
+            confirmButton = {
+                TextButton(onClick = { open = false }) { Text(stringResource(android.R.string.cancel)) }
+            },
+        )
+    }
 }

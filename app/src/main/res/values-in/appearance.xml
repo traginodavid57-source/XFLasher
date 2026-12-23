@@ -1,0 +1,11 @@
+<resources>
+    <string name="style_title">Gaya antarmuka</string>
+    <string name="mode_title">Mode warna</string>
+    <string name="mode_system">Ikuti sistem</string>
+    <string name="mode_light">Terang</string>
+    <string name="mode_dark">Gelap</string>
+    <string name="optical_effects">Efek kaca</string>
+    <string name="optical_effects_summary">Berlaku untuk Liquid Glass pada Android 12 atau lebih baru</string>
+    <string name="wallpaper_category">Wallpaper</string>
+    <string name="nav_settings_short">Setelan</string>
+</resources>

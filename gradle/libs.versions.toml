@@ -9,8 +9,10 @@ splashscreen = "1.0.1"
 composeBom = "2026.02.01"
 activityCompose = "1.10.0"
 backdrop = "1.0.6"
+miuix = "0.8.7"
 
 [libraries]
+miuix = { module = "top.yukonga.miuix.kmp:miuix", version.ref = "miuix" }
 kyant-shapes = { module = "io.github.kyant0:shapes", version = "1.2.0" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 androidx-appcompat = { group = "androidx.appcompat", name = "appcompat", version.ref = "appcompat" }

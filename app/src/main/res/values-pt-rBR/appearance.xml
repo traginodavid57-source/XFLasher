@@ -1,0 +1,11 @@
+<resources>
+    <string name="style_title">Estilo da interface</string>
+    <string name="mode_title">Modo de cor</string>
+    <string name="mode_system">Seguir o sistema</string>
+    <string name="mode_light">Claro</string>
+    <string name="mode_dark">Escuro</string>
+    <string name="optical_effects">Efeitos de vidro</string>
+    <string name="optical_effects_summary">Disponíveis no estilo Liquid Glass a partir do Android 12</string>
+    <string name="wallpaper_category">Papel de parede</string>
+    <string name="nav_settings_short">Ajustes</string>
+</resources>

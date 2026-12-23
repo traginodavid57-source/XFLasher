@@ -75,5 +75,6 @@ dependencies {
     implementation libs.androidx.compose.material.icons.extended
     implementation libs.androidx.activity.compose
     implementation libs.backdrop
+    implementation libs.miuix
     implementation libs.kyant.shapes
 }
