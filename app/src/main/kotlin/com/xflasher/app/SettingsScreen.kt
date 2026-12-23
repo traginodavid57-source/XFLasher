@@ -7,13 +7,14 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.ui.res.stringResource
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Checkbox as MiuixCheckbox
 import top.yukonga.miuix.kmp.extra.SuperSwitch
-import top.yukonga.miuix.kmp.extra.WindowDialog
+import top.yukonga.miuix.kmp.extra.WindowBottomSheet
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
@@ -137,6 +138,7 @@ private fun ToggleRow(title: String, subtitle: String, checked: Boolean, onChang
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ChoiceRow(title: String, choices: List<String>, selected: Int, select: (Int) -> Unit) {
     var open by remember { mutableStateOf(false) }
@@ -153,15 +155,15 @@ private fun ChoiceRow(title: String, choices: List<String>, selected: Int, selec
         }
     }
     if (miuix) {
-        WindowDialog(show = open, title = title, onDismissRequest = { open = false }, content = options)
+        WindowBottomSheet(show = open, title = title, onDismissRequest = { open = false }, content = options)
     } else if (open) {
-        AlertDialog(
+        ModalBottomSheet(
             onDismissRequest = { open = false },
-            title = { Text(title) },
-            text = options,
-            confirmButton = {
-                TextButton(onClick = { open = false }) { Text(stringResource(android.R.string.cancel)) }
-            },
-        )
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        ) {
+            Text(title, Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                style = MaterialTheme.typography.titleLarge)
+            options()
+        }
     }
 }
