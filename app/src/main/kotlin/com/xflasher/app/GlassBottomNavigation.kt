@@ -4,7 +4,6 @@ import androidx.compose.ui.res.stringResource
 import top.yukonga.miuix.kmp.basic.FloatingNavigationBar
 import top.yukonga.miuix.kmp.basic.FloatingNavigationBarDisplayMode
 import top.yukonga.miuix.kmp.basic.FloatingNavigationBarItem
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.onClick
@@ -75,7 +74,7 @@ internal fun GlassBottomNavigation(
         Surface(
             modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp)
                 .widthIn(max = 480.dp).fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
+            shape = CircleShape,
             color = colors.surfaceContainerHigh,
             tonalElevation = 3.dp,
             shadowElevation = 3.dp,
