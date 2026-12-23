@@ -14,3 +14,9 @@ Objetivo: cinco abas Compose, três estilos, três idiomas e fundos configuráve
 
 ## Pendências e segurança
 Verificar aparelhos reais ARM64/Mali, recortes, wallpapers protegidos, permissões negadas, desfoque, fluidez, terminal e diálogos técnicos. Não testar flash, restauração ou escrita real. Não desinstalar para contornar assinatura. Termux sem SDK completo. Rollback em branch limpa: git revert --no-commit d6e6059..HEAD e git commit. Reverter a integração em conjunto porque as telas compartilham recursos e tema. Não fazer merge na main.
+
+## Retomada
+- a8bad0d finalizou rótulos de arquivos e terminal e plurais de cache. A compilação local dos recursos com aapt2 passou.
+- ffdef55 adicionou validação em emuladores API 29, 30, 31 e 35. Os testes só usam um APK compilado da mesma árvore de código.
+- O build 51389577028 falhou porque o Miuix 0.8.7 não contém o RadioButton importado. O commit 746f140 usa o Checkbox disponível no AAR. A nova compilação é 51390284088 e a validação é 51390292003.
+- O estado ocupado do terminal já era local à Activity. A rotação automatizada é feita com o app ocioso. A sobrevivência do terminal à recriação durante operações críticas segue sem validação.
