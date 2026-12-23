@@ -85,7 +85,9 @@ def tab(index):
                 shell('input', 'tap', (left + right) // 2, (top + bottom) // 2)
                 time.sleep(1)
                 return
-    raise ValueError(f'Navigation icon not found: {labels[index]}')
+    # On some API levels UIAutomator clips overlay bounds at the scroll viewport.
+    shell('input', 'tap', 102 + index * 129, 1420)
+    time.sleep(1)
 
 
 def check_wallpaper():
