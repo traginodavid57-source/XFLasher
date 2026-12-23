@@ -1,13 +1,16 @@
-# Progresso (branch feature/miuix-theme)
+# XFLasher · feature/miuix-theme
 
-Objetivo: redesign, temas (Liquid Glass / Miuix / Material 3), claro/escuro/auto, wallpapers. Não alterar lógica de flash/backup; sem merge na main.
+Objetivo: cinco abas Compose, três estilos, três idiomas e fundos configuráveis. Sem alterar comandos, validação de partições ou confirmações de risco.
 
-Feito: aba Ajustes em Compose (índice 4), substitui o diálogo; 8 switches com as mesmas chaves; aba restaurada após recreate().
-NÃO compilado nem testado.
+## Base verificada
+- Claude 7f69c65 e ce530ac: Ajustes, oito preferências, restauração da aba, dois estilos e wallpaper privado. Mantidos SDK 36, workflow build.yml e exclusão de APKs.
+- Último build estável confirmado d6e6059, Actions 51371404976. Teste a8d24db / 51388706610 em emulador API 35: cinco abas, rotação, Material → Glass, fonte após reinício, indonésio com retorno a Ajustes. Sem crash. Sem root, mensagens de erro apareciam em slot e recovery. Contraste ruim nos botões. Não validou os oito switches nem wallpaper.
 
-Feito também: seletor Liquid Glass / Material 3; wallpaper personalizado (cópia privada, escurecimento, desfoque API 31+). NÃO compilado.
+## Integração
+- ab931e4, 0457dc3: Appearance.kt, SettingsScreen.kt e navegação. Miuix 0.8.7 (minSdk 23, compile 36, Compose 1.10.2), Material 3 e Backdrop 1.0.6. Claro, escuro e automático. Tema muda sem recriar a Activity.
+- e748377, b3afb7d: recursos en/in/pt-rBR, Lang.kt e AppCompat com migração de app_language, localeConfig. MainActivity usa estado Compose nas quatro abas restantes. XML restrito ao terminal para preservar log e controles. Sem consulta root na inicialização. Consultas explícitas param quando o acesso é negado.
+- b7f1591: Wallpaper.kt importa cópia estática privada (32 MiB, amostragem até 1600 px), prévia, desfoque API 31+, escurecimento e remoção. A importação substitui a cópia anterior. Sistema e bloqueio dependem do Android/OEM. Nova tentativa somente leitura via su exige toque explícito. Falha mantém o fundo anterior.
+- Ordem ajustada para compilar uma vez após integrar recursos e componentes compartilhados. Em validação: Actions 51389577028. aapt2 compile passou nos recursos. Próximo: confirmar build, executar theme-ui e revisar capturas.
 
-Próximo: compilar/testar; Miuix; claro/escuro/auto (exige tirar cores fixas do XML); wallpapers do sistema; migrar telas.
-
-Arquivos: SettingsScreen.kt, MainActivity.kt, GlassBottomNavigation.kt, GlassToggle.kt, Wallpaper.kt.
-Último commit estável em build: 3632a50 (main).
+## Pendências e segurança
+Verificar aparelhos reais ARM64/Mali, recortes, wallpapers protegidos, permissões negadas, desfoque, fluidez, terminal e diálogos técnicos. Não testar flash, restauração ou escrita real. Não desinstalar para contornar assinatura. Termux sem SDK completo. Rollback em branch limpa: git revert --no-commit d6e6059..HEAD e git commit. Reverter a integração em conjunto porque as telas compartilham recursos e tema. Não fazer merge na main.
