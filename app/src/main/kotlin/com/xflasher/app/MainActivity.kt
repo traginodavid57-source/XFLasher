@@ -152,6 +152,11 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt("current_tab", currentTab)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Crash handler para ver o erro no logcat
@@ -172,12 +177,22 @@ class MainActivity : AppCompatActivity() {
                     rememberLayerBackdrop()
                 } else null
                 Box(Modifier.fillMaxSize()) {
-                    AndroidView(
-                        factory = { legacyLayout },
-                        modifier = Modifier.fillMaxSize().then(
-                            if (navBackdrop != null) Modifier.layerBackdrop(navBackdrop) else Modifier
-                        ),
-                    )
+                    Box(Modifier.fillMaxSize().then(
+                        if (navBackdrop != null) Modifier.layerBackdrop(navBackdrop) else Modifier
+                    )) {
+                        AndroidView(
+                            factory = { legacyLayout },
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                        if (currentTab == 4 && composeNavVisible) {
+                            SettingsScreen(
+                                glass = glassEnabled && Build.VERSION.SDK_INT >= 31,
+                                onGlassChange = { glassEnabled = it },
+                                onLanguage = ::showLanguagePickerDialog,
+                                onClearCache = ::clearTempCache,
+                            )
+                        }
+                    }
                     AnimatedVisibility(
                         visible = composeNavVisible,
                         modifier = Modifier
@@ -309,7 +324,7 @@ class MainActivity : AppCompatActivity() {
             openUrl("https://github.com/sennamyb")
         }
         legacyView<View>(R.id.rowUpdates).setOnClickListener {
-            showStyledSettingsDialog()
+            switchTab(4)
         }
         legacyView<View>(R.id.rowRefreshInfo).setOnClickListener {
             checkDeviceAndRoot()
@@ -326,6 +341,8 @@ class MainActivity : AppCompatActivity() {
         switchTab(0)
         checkDeviceAndRoot()
         refreshRecoveryAndBackups()
+
+        savedInstanceState?.getInt("current_tab")?.takeIf { it != 0 }?.let(::switchTab)
     }
 
     private fun applyStaticXmlTranslations() {
@@ -626,251 +643,26 @@ class MainActivity : AppCompatActivity() {
         Toast.makeText(this, Lang.t("Diagnostics copied to clipboard!", "Diagnostik disalin ke clipboard!"), Toast.LENGTH_SHORT).show()
     }
 
-    private fun showStyledSettingsDialog() {
-        val prefs = getSharedPreferences("xflasher_prefs", MODE_PRIVATE)
-        val dp = resources.displayMetrics.density
-
-        val container = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            background = GradientDrawable().apply {
-                setColor(Color.parseColor("#13151D"))
-                cornerRadius = 26f * dp
-                setStroke((1.2f * dp).toInt(), Color.parseColor("#2A2F3D"))
-            }
-            setPadding((18 * dp).toInt(), (18 * dp).toInt(), (18 * dp).toInt(), (14 * dp).toInt())
-        }
-
-        container.addView(TextView(this).apply {
-            text = Lang.t("Settings", "Pengaturan")
-            setTextColor(Color.WHITE)
-            textSize = 19f
-            setTypeface(typeface, Typeface.BOLD)
-        })
-
-        container.addView(TextView(this).apply {
-            text = Lang.t("Security & appearance preferences for XFLasher", "Preferensi keamanan & tampilan XFLasher")
-            setTextColor(Color.parseColor("#9CA3AF"))
-            textSize = 12f
-            setPadding(0, (4 * dp).toInt(), 0, (12 * dp).toInt())
-        })
-
-        fun addSwitchRow(enTitle: String, idTitle: String, enSub: String, idSub: String, prefKey: String, defaultVal: Boolean) {
-            val row = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                background = GradientDrawable().apply {
-                    setColor(Color.parseColor("#181A22"))
-                    cornerRadius = 14f * dp
-                    setStroke((1f * dp).toInt(), Color.parseColor("#232836"))
-                }
-                setPadding((12 * dp).toInt(), (10 * dp).toInt(), (12 * dp).toInt(), (10 * dp).toInt())
-                layoutParams = LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT
-                ).apply { bottomMargin = (8 * dp).toInt() }
-            }
-
-            val texts = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-            }
-            texts.addView(TextView(this).apply {
-                text = Lang.t(enTitle, idTitle)
-                setTextColor(Color.WHITE)
-                textSize = 13.5f
-                setTypeface(typeface, Typeface.BOLD)
-            })
-            texts.addView(TextView(this).apply {
-                text = Lang.t(enSub, idSub)
-                setTextColor(Color.parseColor("#8E8E93"))
-                textSize = 11f
-                setPadding(0, (2 * dp).toInt(), 0, 0)
-            })
-
-            val sw = ComposeView(this).apply {
-                setViewTreeLifecycleOwner(this@MainActivity)
-                setViewTreeSavedStateRegistryOwner(this@MainActivity)
-                setContent {
-                    var checked by androidx.compose.runtime.remember {
-                        mutableStateOf(prefs.getBoolean(prefKey, defaultVal))
-                    }
-                    GlassToggle(Lang.t(enTitle, idTitle), checked, glassEnabled && Build.VERSION.SDK_INT >= 31) { value ->
-                        checked = value
-                        prefs.edit().putBoolean(prefKey, value).apply()
-                        if (prefKey == glassKey) glassEnabled = value
-                    }
-                }
-            }
-
-            row.addView(texts)
-            row.addView(sw, ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-            container.addView(row)
-        }
-
-        addSwitchRow(
-            "Liquid Glass", "Liquid Glass",
-            "Use glass effects on the navigation bar and switches.",
-            "Gunakan efek kaca pada bilah navigasi dan sakelar.",
-            glassKey, true
-        )
-        addSwitchRow(
-            "Keep Screen On While Flashing", "Layar Tetap Menyala Saat Flash",
-            "Keep display awake during flashing", "Layar tetap menyala selama proses flashing",
-            "keep_screen_on", true
-        )
-        addSwitchRow(
-            "Terminal Animation", "Animasi Terminal",
-            "Show status & spinner during flashing", "Tampilkan status & spinner saat flashing",
-            "enable_anim", true
-        )
-        addSwitchRow(
-            "Auto-Backup Before .img Flash", "Auto-Backup Sebelum Flash .img",
-            "Automatically backup target partition before writing", "Otomatis backup partisi target sebelum menulis",
-            "auto_backup", false
-        )
-        addSwitchRow(
-            "Check Partition vs .img Size", "Cek Ukuran Partisi vs .img",
-            "Compare file size against partition capacity before flashing", "Bandingkan ukuran file dengan kapasitas partisi sebelum flash",
-            "check_size", true
-        )
-        addSwitchRow(
-            "Auto-Reboot After Successful Flash", "Auto-Reboot Setelah Flash Sukses",
-            "Reboot automatically 1.5s after flashing succeeds", "Reboot otomatis 1,5 detik setelah flash berhasil",
-            "auto_reboot", false
-        )
-        addSwitchRow(
-            "Save Log to /sdcard/XFLasher_logs/", "Simpan Log ke /sdcard/XFLasher_logs/",
-            "Automatically save terminal log after flashing finishes", "Simpan log terminal otomatis setelah flash selesai",
-            "save_log_file", true
-        )
-        addSwitchRow(
-            "Vibrate on Flash Complete", "Getar Saat Flash Selesai",
-            "Vibrate when flashing finishes", "Memberi getaran ketika proses flashing berakhir",
-            "vibrate_done", true
-        )
-
-        val currentFontSize = prefs.getInt("terminal_font_size", 11)
-        val fontRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            background = GradientDrawable().apply {
-                setColor(Color.parseColor("#181A22"))
-                cornerRadius = 14f * dp
-                setStroke((1f * dp).toInt(), Color.parseColor("#232836"))
-            }
-            setPadding((12 * dp).toInt(), (10 * dp).toInt(), (12 * dp).toInt(), (10 * dp).toInt())
-            layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply { bottomMargin = (8 * dp).toInt() }
-        }
-        val fontTexts = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-        }
-        fontTexts.addView(TextView(this).apply {
-            text = Lang.t("Terminal Font Size", "Ukuran Font Terminal")
-            setTextColor(Color.WHITE)
-            textSize = 13.5f
-            setTypeface(typeface, Typeface.BOLD)
-        })
-        fontTexts.addView(TextView(this).apply {
-            text = Lang.t("Current: ${currentFontSize}sp", "Saat ini: ${currentFontSize}sp")
-            setTextColor(Color.parseColor("#8E8E93"))
-            textSize = 11f
-            setPadding(0, (2 * dp).toInt(), 0, 0)
-        })
-        val btnCycleFont = TextView(this).apply {
-            text = Lang.t("Change", "Ubah")
-            setTextColor(Color.WHITE)
-            textSize = 12f
-            setTypeface(typeface, Typeface.BOLD)
-            background = GradientDrawable().apply {
-                setColor(Color.parseColor("#2563EB"))
-                cornerRadius = 10f * dp
-            }
-            setPadding((12 * dp).toInt(), (6 * dp).toInt(), (12 * dp).toInt(), (6 * dp).toInt())
-        }
-        fontRow.addView(fontTexts)
-        fontRow.addView(btnCycleFont)
-        container.addView(fontRow)
-
-        btnCycleFont.setOnClickListener {
-            val nextSize = when (prefs.getInt("terminal_font_size", 11)) {
-                11 -> 13
-                13 -> 15
-                else -> 11
-            }
-            prefs.edit().putInt("terminal_font_size", nextSize).apply()
-            (fontTexts.getChildAt(1) as TextView).text = Lang.t("Current: ${nextSize}sp", "Saat ini: ${nextSize}sp")
-        }
-
-        val btnClearCache = TextView(this).apply {
-            text = Lang.t("Clear Temp Cache (.img / .zip)", "Bersihkan Cache Temp (.img / .zip)")
-            setTextColor(Color.parseColor("#FCA5A5"))
-            textSize = 13f
-            setTypeface(typeface, Typeface.BOLD)
-            gravity = Gravity.CENTER
-            background = GradientDrawable().apply {
-                setColor(Color.parseColor("#2A1518"))
-                cornerRadius = 14f * dp
-                setStroke((1f * dp).toInt(), Color.parseColor("#7F1D1D"))
-            }
-            setPadding((12 * dp).toInt(), (12 * dp).toInt(), (12 * dp).toInt(), (12 * dp).toInt())
-            layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = (4 * dp).toInt() }
-        }
-        container.addView(btnClearCache)
-
-        val footer = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.END or Gravity.CENTER_VERTICAL
-            layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = (14 * dp).toInt() }
-        }
-
-        val btnClose = ComposeView(this).apply {
-            setViewTreeLifecycleOwner(this@MainActivity)
-            setViewTreeSavedStateRegistryOwner(this@MainActivity)
-        }
-        footer.addView(btnClose, ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-        container.addView(footer)
-
-        val dialog = AlertDialog.Builder(this, android.R.style.Theme_Translucent_NoTitleBar)
-            .setView(ScrollView(this).apply { addView(container) })
-            .create()
-        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
-
-        btnClearCache.setOnClickListener {
-            val dir = File(cacheDir, "xflash_tmp")
-            val count = dir.listFiles()?.size ?: 0
-            val freed = dir.walkBottomUp().filter { it.isFile }.sumOf { it.length() }
-            dir.deleteRecursively()
-            selectedImgFile = null
-            selectedZipFile = null
-            selectedPartitionName = ""
-            tvImgPath.text = Lang.t("No .img file selected yet", "Belum ada file .img dipilih")
-            tvZipPath.text = Lang.t("No .zip file selected yet", "Belum ada file .zip dipilih")
-            tvSelectedPartition.text = Lang.t("Target partition: (not selected)", "Partisi target: (belum dipilih)")
-            btnFlashImg.isEnabled = false
-            btnFlashZip.isEnabled = false
-            btnFlashImg.alpha = 0.5f
-            btnFlashZip.alpha = 0.5f
-            Toast.makeText(
-                this,
-                Lang.t("Cache cleared: $count files (${freed / 1024} KB)", "Cache dibersihkan: $count file (${freed / 1024} KB)"),
-                Toast.LENGTH_SHORT
-            ).show()
-        }
-
-        btnClose.setContent {
-            SettingsDoneButton(glassEnabled && Build.VERSION.SDK_INT >= 31) { dialog.dismiss() }
-        }
-        dialog.show()
+    private fun clearTempCache() {
+        val dir = File(cacheDir, "xflash_tmp")
+        val count = dir.listFiles()?.size ?: 0
+        val freed = dir.walkBottomUp().filter { it.isFile }.sumOf { it.length() }
+        dir.deleteRecursively()
+        selectedImgFile = null
+        selectedZipFile = null
+        selectedPartitionName = ""
+        tvImgPath.text = Lang.t("No .img file selected yet", "Belum ada file .img dipilih")
+        tvZipPath.text = Lang.t("No .zip file selected yet", "Belum ada file .zip dipilih")
+        tvSelectedPartition.text = Lang.t("Target partition: (not selected)", "Partisi target: (belum dipilih)")
+        btnFlashImg.isEnabled = false
+        btnFlashZip.isEnabled = false
+        btnFlashImg.alpha = 0.5f
+        btnFlashZip.alpha = 0.5f
+        Toast.makeText(
+            this,
+            Lang.t("Cache cleared: $count files (${freed / 1024} KB)", "Cache dibersihkan: $count file (${freed / 1024} KB)"),
+            Toast.LENGTH_SHORT
+        ).show()
     }
 
     private fun vibrateOnDone() {
@@ -907,6 +699,8 @@ class MainActivity : AppCompatActivity() {
         layoutFlash.visibility = if (index == 1) View.VISIBLE else View.GONE
         layoutBackup.visibility = if (index == 2) View.VISIBLE else View.GONE
         layoutAbout.visibility = if (index == 3) View.VISIBLE else View.GONE
+        // Settings (4) is Compose: hide the legacy scroll content underneath it.
+        scrollView.visibility = if (index == 4) View.INVISIBLE else View.VISIBLE
 
 
         if (index == 1) showFlashSubMenu(0)

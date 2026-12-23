@@ -1,11 +1,8 @@
 package com.xflasher.app
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.Switch
-import com.xflasher.app.glass.LiquidButton
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -23,7 +20,7 @@ internal fun GlassToggle(label: String, checked: Boolean, glass: Boolean, onChan
     val commit by rememberUpdatedState(onChange)
     val area = Modifier.size(64.dp, 48.dp).semantics { contentDescription = label }
     if (glass) {
-        // The dialog is a separate window. Only its solid row and the track feed the lens.
+        // Only its solid row and the track feed the lens.
         LiquidToggle(
             selected = { current },
             onSelect = { commit(it) },
@@ -45,19 +42,5 @@ internal fun GlassToggle(label: String, checked: Boolean, glass: Boolean, onChan
                     uncheckedThumbColor = Color(0xFFE2E6EF),
                 ))
         }
-    }
-}
-
-@Composable
-internal fun SettingsDoneButton(glass: Boolean, dismiss: () -> Unit) {
-    val label = Lang.t("Done", "Selesai")
-    if (glass) {
-        LiquidButton(
-            onClick = dismiss,
-            backdrop = rememberCanvasBackdrop { drawRect(Color(0xFF13151D)) },
-            tint = Color(0xFF2563EB),
-        ) { Text(label, color = Color.White) }
-    } else {
-        Button(onClick = dismiss, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2563EB))) { Text(label) }
     }
 }

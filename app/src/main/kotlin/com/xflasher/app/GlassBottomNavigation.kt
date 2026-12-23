@@ -21,6 +21,7 @@ import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.FlashOn
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Settings
 
 private data class NavItem(val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector)
 
@@ -35,6 +36,7 @@ internal fun GlassBottomNavigation(
         NavItem(Lang.t("Flash", "Flash"), Icons.Filled.FlashOn),
         NavItem(Lang.t("Backup", "Backup"), Icons.Filled.Backup),
         NavItem(Lang.t("About", "Tentang"), Icons.Filled.Info),
+        NavItem(Lang.t("Settings", "Setelan"), Icons.Filled.Settings),
     )
     val panel = Modifier.padding(start = 19.dp, end = 19.dp, bottom = 10.dp)
         .widthIn(max = 480.dp).fillMaxWidth().selectableGroup()
