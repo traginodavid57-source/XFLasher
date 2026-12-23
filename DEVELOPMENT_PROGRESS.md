@@ -28,3 +28,15 @@ Verificar aparelhos reais ARM64/Mali, recortes, wallpapers protegidos, permissõ
 - Actions 51392150976 passou nas APIs 29, 30, 31 e 35. Cinco abas, três estilos, três modos, oito switches, persistência de fonte e preferências, rotação em Ajustes e troca en → id → pt-BR → en. Buffers de crash vazios.
 - Wallpaper personalizado validado na API 35 pelo seletor de fotos, prévia, escurecimento, desfoque, persistência após reinício, reset e remoção. Capturas shots-29/30/31/35 anexadas ao run. Revisão visual das capturas API 35 para os três estilos e português.
 - Testes físicos no Malachite/Mali, wallpapers do sistema por OEM e root, operação do terminal durante recriação e operações críticas continuam pendentes. Nenhuma operação em partições foi realizada.
+
+## Refinamento visual (Claude, após 5d5abfa)
+**Estado: não compilado.** Sem acesso ao Google Maven; só verificação de sintaxe com kotlinc 2.3.10 (sem erros de sintaxe, tipos não verificados) e conferência de assinaturas nos fontes do Miuix 0.8.7 e Backdrop 1.0.6. Último estável continua c57e3a7. Código até 4d7a31c. Dependências inalteradas.
+
+- Surfaces.kt (novo): Panel agrupa conteúdo. Glass: blur 10 dp + lente leve. Miuix: blur 20 dp sem lente. Material: tonal, sem blur (decisão de identidade). Blur só com wallpaper.
+- Appearance.kt, LiquidButton.kt: papéis primário, secundário e destrutivo; vidro translúcido com cantos de 14 dp; desabilitado sem interação.
+- GlassBottomNavigation.kt: FloatingNavigationBar do Miuix com blur; barra Material flutuante com NavigationBar oficial (sem Expressive).
+- MainActivity.kt (só UI e backdrops), SettingsScreen.kt, Wallpaper.kt: informações compactas, grupos, partições em duas colunas, checkbox Miuix. Removidos os atalhos duplicados para Flash e Ajustes em Sobre.
+- "Efeitos de vidro" desligado também desativa o blur do Miuix.
+
+Pendente: Build APK e Theme UI (29/30/31/35); revisar capturas; diálogos programáticos (partição, risco, backup, reboot), diálogo de idioma e terminal não foram redesenhados; vídeo de referência e capturas antigas não foram analisados. Desempenho: cada painel visível aplica um blur próprio; medir rolagem em Ajustes no Mali. Conferir nav Miuix em telas < 342 dp ou fonte grande, e sliders do teste de wallpaper.
+Rollback: git revert --no-commit 5d5abfa..HEAD && git commit.
