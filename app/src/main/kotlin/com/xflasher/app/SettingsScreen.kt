@@ -155,7 +155,9 @@ private fun ChoiceRow(title: String, choices: List<String>, selected: Int, selec
         }
     }
     if (miuix) {
-        WindowBottomSheet(show = open, title = title, onDismissRequest = { open = false }, content = options)
+        WindowBottomSheet(show = open, title = title, onDismissRequest = { open = false }) {
+            Column(Modifier.navigationBarsPadding()) { options() }
+        }
     } else if (open) {
         ModalBottomSheet(
             onDismissRequest = { open = false },
