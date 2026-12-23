@@ -111,9 +111,9 @@ object FlashManager {
             }
             val slotTag = if (slot.isNotEmpty() && p != "super") " [${slot.uppercase()}]" else ""
             val statusTag = if (detected) {
-                Lang.t(" • Detected", " • Terdeteksi")
+                Lang.string(R.string.ui_detected)
             } else {
-                Lang.t(" • Not found", " • Tidak ditemukan")
+                Lang.string(R.string.ui_not_found)
             }
 
             result.add(
@@ -133,11 +133,11 @@ object FlashManager {
         val bootloader = when {
             found.any { it.startsWith("lk") } -> "MediaTek (lk)"
             found.any { it.startsWith("abl") || it.startsWith("xbl") } -> "Qualcomm (abl/xbl)"
-            else -> Lang.t("Not detected", "Tidak terdeteksi")
+            else -> Lang.string(R.string.ui_not_detected)
         }
-        val prefix = Lang.t("Detected", "Terdeteksi")
-        val none = Lang.t("none", "tidak ada")
-        val blLabel = Lang.t("Bootloader", "Bootloader")
+        val prefix = Lang.string(R.string.ui_detected_detail)
+        val none = Lang.string(R.string.ui_none)
+        val blLabel = Lang.string(R.string.ui_bootloader)
         return "$prefix (${found.size}): ${found.joinToString(", ").ifEmpty { none }}\n$blLabel: $bootloader"
     }
 
@@ -151,71 +151,50 @@ object FlashManager {
                 bootloopPercent = 25,
                 hardbrickPercent = 5,
                 safePercent = 70,
-                level = Lang.t("Low–Medium Risk", "Risiko Rendah–Sedang"),
-                note = Lang.t(
-                    "Wrong image may cause bootloop. Usually recoverable via recovery or fastboot.",
-                    "File yang salah dapat menyebabkan bootloop. Biasanya masih bisa diselamatkan lewat recovery atau fastboot."
-                )
+                level = Lang.string(R.string.ui_low_medium_risk),
+                note = Lang.string(R.string.ui_wrong_image_may_cause_bootloop_usually_recoverable)
             )
             "vendor_boot", "recovery" -> RiskInfo(
                 bootloopPercent = 35,
                 hardbrickPercent = 8,
                 safePercent = 57,
-                level = Lang.t("Medium Risk", "Risiko Sedang"),
-                note = Lang.t(
-                    "Incorrect vendor_boot/recovery image can cause bootloop or failure to boot system.",
-                    "File vendor_boot/recovery yang tidak cocok dapat menyebabkan bootloop atau gagal masuk sistem."
-                )
+                level = Lang.string(R.string.ui_medium_risk),
+                note = Lang.string(R.string.ui_incorrect_vendor_boot_recovery_image_can_cause)
             )
             "dtbo" -> RiskInfo(
                 bootloopPercent = 45,
                 hardbrickPercent = 10,
                 safePercent = 45,
-                level = Lang.t("Medium–High Risk", "Risiko Sedang–Tinggi"),
-                note = Lang.t(
-                    "Incompatible dtbo may result in black screen or bootloop.",
-                    "dtbo yang tidak kompatibel dapat menyebabkan layar hitam atau bootloop."
-                )
+                level = Lang.string(R.string.ui_medium_high_risk),
+                note = Lang.string(R.string.ui_incompatible_dtbo_may_result_in_black_screen)
             )
             "vbmeta" -> RiskInfo(
                 bootloopPercent = 55,
                 hardbrickPercent = 15,
                 safePercent = 30,
-                level = Lang.t("High Risk", "Risiko Tinggi"),
-                note = Lang.t(
-                    "Wrong vbmeta may trigger verity error, bootloop, or boot failure.",
-                    "vbmeta yang salah dapat memicu verity error, bootloop, atau gagal boot."
-                )
+                level = Lang.string(R.string.ui_high_risk),
+                note = Lang.string(R.string.ui_wrong_vbmeta_may_trigger_verity_error_bootloop)
             )
             "modem" -> RiskInfo(
                 bootloopPercent = 65,
                 hardbrickPercent = 20,
                 safePercent = 15,
-                level = Lang.t("Very High Risk", "Risiko Sangat Tinggi"),
-                note = Lang.t(
-                    "Flashing wrong modem can cause signal/IMEI loss or bootloop.",
-                    "Flash modem yang salah dapat menghilangkan sinyal/IMEI hingga bootloop."
-                )
+                level = Lang.string(R.string.ui_very_high_risk),
+                note = Lang.string(R.string.ui_flashing_wrong_modem_can_cause_signal_imei)
             )
             "lk", "abl", "xbl", "xbl_config" -> RiskInfo(
                 bootloopPercent = 20,
                 hardbrickPercent = 90,
                 safePercent = 5,
-                level = Lang.t("CRITICAL — Hard Brick / EDL Risk", "KRITIS — Risiko Hard Brick / EDL"),
-                note = Lang.t(
-                    "Bootloader partition (lk/abl/xbl). Wrong file may cause hard brick requiring EDL/SP Flash Tool.",
-                    "Partisi bootloader (lk/abl/xbl). Jika salah, perangkat bisa mati total (hard brick) dan butuh EDL/SP Flash Tool."
-                )
+                level = Lang.string(R.string.ui_critical_hard_brick_edl_risk),
+                note = Lang.string(R.string.ui_bootloader_partition_lk_abl_xbl_wrong_file)
             )
             else -> RiskInfo(
                 bootloopPercent = 50,
                 hardbrickPercent = 25,
                 safePercent = 25,
-                level = Lang.t("High Risk (Custom Partition)", "Risiko Tinggi (Partisi Kustom)"),
-                note = Lang.t(
-                    "Non-standard partition. Make sure you know exactly what this partition contains.",
-                    "Partisi tidak standar. Pastikan kamu benar-benar tahu isi partisi tersebut."
-                )
+                level = Lang.string(R.string.ui_high_risk_custom_partition),
+                note = Lang.string(R.string.ui_non_standard_partition_make_sure_you_know)
             )
         }
     }
@@ -225,11 +204,8 @@ object FlashManager {
             bootloopPercent = 30,
             hardbrickPercent = 5,
             safePercent = 65,
-            level = Lang.t("Low–Medium Risk", "Risiko Rendah–Sedang"),
-            note = Lang.t(
-                "AnyKernel3 patches kernel/boot automatically. If incompatible with your ROM, it may cause bootloop.",
-                "AnyKernel3 akan mem-patch kernel/boot otomatis. Jika tidak cocok dengan ROM, bisa bootloop."
-            )
+            level = Lang.string(R.string.ui_low_medium_risk),
+            note = Lang.string(R.string.ui_anykernel3_patches_kernel_boot_automatically_if_incompatible)
         )
     }
 }
@@ -268,7 +244,7 @@ object BackupManager {
             val (code, _) = ShellHelper.runAsRoot("[ -d \"/storage/emulated/0/$folder\" ] && echo ok")
             if (code == 0) {
                 detectedName = name
-                detectedBy = Lang.t("Storage folder /$folder", "Folder penyimpanan /$folder")
+                detectedBy = Lang.string(R.string.ui_storage_folder, folder)
                 break
             }
         }
@@ -288,15 +264,15 @@ object BackupManager {
                 val l = line.trim()
                 if (l.startsWith("ORANGEFOX:")) {
                     detectedName = "OrangeFox"
-                    detectedBy = Lang.t("Property ro.orangefox.version", "Properti ro.orangefox.version")
+                    detectedBy = Lang.string(R.string.ui_property_ro_orangefox_version)
                     break
                 } else if (l.startsWith("PBRP:")) {
                     detectedName = "PBRP"
-                    detectedBy = Lang.t("Property ro.pbrp.version", "Properti ro.pbrp.version")
+                    detectedBy = Lang.string(R.string.ui_property_ro_pbrp_version)
                     break
                 } else if (l.startsWith("TWRP:")) {
                     detectedName = "TWRP"
-                    detectedBy = Lang.t("Property ro.twrp.version", "Properti ro.twrp.version")
+                    detectedBy = Lang.string(R.string.ui_property_ro_twrp_version)
                     break
                 }
             }
@@ -327,7 +303,7 @@ object BackupManager {
                 val hit = sigOut.trim()
                 if (hit.isNotEmpty()) {
                     detectedName = hit
-                    detectedBy = Lang.t("Partition $part signature", "Signature partisi $part")
+                    detectedBy = Lang.string(R.string.ui_partition_signature, part)
                     break
                 }
             }
@@ -344,12 +320,12 @@ object BackupManager {
                 l.contains("TWRP", true) -> "TWRP"
                 else -> ""
             }
-            if (detectedName.isNotEmpty()) detectedBy = Lang.t("Recovery log", "Log recovery")
+            if (detectedName.isNotEmpty()) detectedBy = Lang.string(R.string.ui_recovery_log)
         }
 
         if (detectedName.isEmpty()) {
-            detectedName = Lang.t("No Custom Recovery (Stock)", "Tidak Ada Custom Recovery (Stock)")
-            detectedBy = Lang.t("No recovery signature detected", "Tidak ada signature recovery terdeteksi")
+            detectedName = Lang.string(R.string.ui_no_custom_recovery_stock)
+            detectedBy = Lang.string(R.string.ui_no_recovery_signature_detected)
             isCustom = false
         }
 
@@ -399,7 +375,7 @@ object BackupManager {
                         folderName = folderName,
                         fullPath = folder,
                         partitions = parts,
-                        recoveryType = Lang.t("Standard Backup", "Backup Standar"),
+                        recoveryType = Lang.string(R.string.ui_standard_backup),
                         isStandardBackup = true
                     )
                 )
