@@ -206,4 +206,10 @@
     <string name="ui_remove">"Remove"</string>
     <string name="ui_no_custom_recovery_was_detected_on_this">"No custom recovery was detected on this device.\n\nYour backup is currently stored on internal storage:\n%1$s/\n\nIf the device bootloops or hardbricks, you cannot access Android or a custom recovery to restore from internal storage.\n\nCopy the backup folder to an SD Card, OTG flash drive, PC, or a second device so it can be restored via fastboot / SP Flash Tool / second device running XFLasher."</string>
     <string name="ui_folder_npartitions_n_nthis_will_overwrite_those">"Folder    : %1$s\nPartitions: %2$s\n\nThis will overwrite those partitions.\nMake sure the backup matches your current ROM/slot."</string>
+    <string name="ui_wallpaper_unavailable">"Wallpaper unavailable"</string>
+    <string name="ui_home_screen">"Home screen"</string>
+    <string name="ui_lock_screen">"Lock screen"</string>
+    <string name="ui_import_a_static_copy">"Import a static copy"</string>
+    <string name="ui_retry_with_root">"Retry with root"</string>
+    <string name="ui_read_only">"Read only"</string>
 </resources>

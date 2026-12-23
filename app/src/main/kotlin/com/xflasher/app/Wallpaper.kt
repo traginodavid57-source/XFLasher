@@ -5,13 +5,17 @@ import android.graphics.ImageDecoder
 import android.net.Uri
 import android.os.Build
 import android.widget.Toast
+import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.material3.Slider
+import android.app.WallpaperManager
+import android.os.ParcelFileDescriptor
+import java.io.InputStream
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
@@ -36,40 +40,87 @@ internal class Wallpaper(private val context: Context) {
 
     var image by mutableStateOf<ImageBitmap?>(null)
         private set
-    var version by mutableIntStateOf(0)
+    var busy by mutableStateOf(false)
         private set
-    var dim by mutableFloatStateOf(prefs.getFloat("wallpaper_dim", DIM))
-    var blur by mutableFloatStateOf(prefs.getFloat("wallpaper_blur", 0f))
+    var dim by mutableFloatStateOf(prefs.getFloat("wallpaper_dim", DIM).coerceIn(0f, .9f))
+    var blur by mutableFloatStateOf(prefs.getFloat("wallpaper_blur", 0f).coerceIn(0f, 24f))
 
     suspend fun load() {
-        image = withContext(Dispatchers.IO) {
-            if (file.exists()) decode(file) else null
-        }
+        if (busy) return
+        busy = true
+        try {
+            image = withContext(Dispatchers.IO) { if (file.exists()) decode(file) else null }
+        } finally { busy = false }
     }
 
-    // Any failure (bad file, out of memory) falls back to the default background.
     private fun decode(source: File): ImageBitmap? = runCatching {
         ImageDecoder.decodeBitmap(ImageDecoder.createSource(source)) { decoder, info, _ ->
+            require(!info.isAnimated)
             val longest = maxOf(info.size.width, info.size.height)
-            decoder.setTargetSampleSize(maxOf(1, (longest + 1599) / 1600))
+            require(longest in 1..65535)
+            decoder.setTargetSampleSize((longest + 1599) / 1600)
         }.asImageBitmap()
     }.getOrNull()
 
-    suspend fun import(uri: Uri): Boolean = withContext(Dispatchers.IO) {
-        val temp = File(context.filesDir, "wallpaper.tmp")
-        val ok = runCatching {
-            context.contentResolver.openInputStream(uri)!!.use { input ->
-                temp.outputStream().use { input.copyTo(it) }
+    private fun copyImage(input: InputStream, temp: File) {
+        input.use {
+            temp.outputStream().use { output ->
+                val buffer = ByteArray(32768)
+                var total = 0
+                while (true) {
+                    val n = input.read(buffer)
+                    if (n < 0) break
+                    total += n
+                    require(total <= 32 * 1024 * 1024)
+                    output.write(buffer, 0, n)
+                }
             }
-            decode(temp) != null && temp.renameTo(file)
-        }.getOrDefault(false)
-        temp.delete()
-        ok
-    }.also { if (it) version++ }
+        }
+    }
+
+    private fun snapshot(flag: Int, root: Boolean, temp: File) {
+        val manager = WallpaperManager.getInstance(context)
+        if (flag == WallpaperManager.FLAG_SYSTEM) require(manager.wallpaperInfo == null)
+        if (!root) {
+            val fd = requireNotNull(manager.getWallpaperFile(flag))
+            copyImage(ParcelFileDescriptor.AutoCloseInputStream(fd), temp)
+            return
+        }
+        // Only reached from the explicit read-only retry. No URI or user text enters the shell.
+        val name = if (flag == WallpaperManager.FLAG_LOCK) "wallpaper_lock" else "wallpaper"
+        val path = "/data/system/users/${android.os.Process.myUid() / 100000}/$name"
+        val command = "for f in $path ${path}_orig; do " +
+            "[ -f \"\$f\" ] && [ ! -L \"\$f\" ] && exec cat \"\$f\"; done; exit 1"
+        val process = ProcessBuilder("su", "-c", command).redirectError(File("/dev/null")).start()
+        try {
+            copyImage(process.inputStream, temp)
+            check(process.waitFor() == 0)
+        } finally { process.destroy() }
+    }
+
+    suspend fun import(uri: Uri? = null, flag: Int = 0, root: Boolean = false): Boolean {
+        if (busy) return false
+        busy = true
+        try {
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    val temp = File.createTempFile("wallpaper-", ".tmp", context.filesDir)
+                    try {
+                        if (uri != null) copyImage(requireNotNull(context.contentResolver.openInputStream(uri)), temp)
+                        else snapshot(flag, root, temp)
+                        val decoded = requireNotNull(decode(temp))
+                        check(temp.renameTo(file))
+                        decoded
+                    } finally { temp.delete() }
+                }.getOrNull()
+            } ?: return false
+            image = result
+            return true
+        } finally { busy = false }
+    }
 
     fun remove() {
-        file.delete()
-        version++
+        if (!busy && (!file.exists() || file.delete())) image = null
     }
 
     fun save() = prefs.edit().putFloat("wallpaper_dim", dim).putFloat("wallpaper_blur", blur).apply()
@@ -105,28 +156,48 @@ internal fun WallpaperControls(wallpaper: Wallpaper) {
     val picker = rememberLauncherForActivityResult(PickVisualMedia()) { uri ->
         if (uri != null) scope.launch {
             if (!wallpaper.import(uri)) Toast.makeText(
-                context, Lang.t("Could not use this image", "Gambar tidak dapat digunakan"), Toast.LENGTH_SHORT
+                context, context.getString(R.string.ui_could_not_use_this_image), Toast.LENGTH_SHORT
             ).show()
         }
     }
     SettingRow(
-        Lang.t("Choose image", "Pilih gambar"),
-        Lang.t("Custom background", "Latar belakang kustom"),
+        stringResource(R.string.ui_choose_image),
+        stringResource(R.string.ui_custom_background),
         onClick = { picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) },
     )
+    var denied by remember { mutableIntStateOf(0) }
+    fun read(flag: Int, root: Boolean = false) {
+        if (wallpaper.busy) return
+        denied = 0
+        scope.launch {
+            if (!wallpaper.import(flag = flag, root = root)) {
+                if (!root) denied = flag
+                Toast.makeText(context, context.getString(R.string.ui_wallpaper_unavailable), Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+    for (flag in listOf(WallpaperManager.FLAG_SYSTEM, WallpaperManager.FLAG_LOCK)) {
+        val label = if (flag == WallpaperManager.FLAG_SYSTEM) stringResource(R.string.ui_home_screen)
+            else stringResource(R.string.ui_lock_screen)
+        SettingRow(label, stringResource(R.string.ui_import_a_static_copy), onClick = { read(flag) })
+        if (denied == flag) {
+            SettingRow(stringResource(R.string.ui_retry_with_root),
+                stringResource(R.string.ui_read_only), onClick = { read(flag, true) })
+        }
+    }
     if (wallpaper.image == null) return
 
     WallpaperLayer(wallpaper, Modifier.fillMaxWidth().height(140.dp))
-    Column(Modifier.fillMaxWidth().background(Color(0xFF181A22)).padding(horizontal = 12.dp)) {
-        Text(Lang.t("Dimming", "Penggelapan"), color = Color.White)
-        Slider(wallpaper.dim, { wallpaper.dim = it }, valueRange = 0.35f..0.9f, onValueChangeFinished = { wallpaper.save() })
+    Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(horizontal = 12.dp)) {
+        Text(stringResource(R.string.ui_dimming), color = MaterialTheme.colorScheme.onSurface)
+        AppSlider(wallpaper.dim, { wallpaper.dim = it }, valueRange = 0f..0.9f, onValueChangeFinished = { wallpaper.save() })
         if (Build.VERSION.SDK_INT >= 31) {
-            Text(Lang.t("Blur", "Buram"), color = Color.White)
-            Slider(wallpaper.blur, { wallpaper.blur = it }, valueRange = 0f..24f, onValueChangeFinished = { wallpaper.save() })
+            Text(stringResource(R.string.ui_blur), color = MaterialTheme.colorScheme.onSurface)
+            AppSlider(wallpaper.blur, { wallpaper.blur = it }, valueRange = 0f..24f, onValueChangeFinished = { wallpaper.save() })
         }
         Row {
-            TextButton(onClick = { wallpaper.reset() }) { Text(Lang.t("Reset", "Atur ulang")) }
-            TextButton(onClick = { wallpaper.remove() }) { Text(Lang.t("Remove", "Hapus")) }
+            TextButton(onClick = { wallpaper.reset() }) { Text(stringResource(R.string.ui_reset)) }
+            TextButton(onClick = { wallpaper.remove() }) { Text(stringResource(R.string.ui_remove)) }
         }
     }
 }

@@ -206,4 +206,10 @@
     <string name="ui_remove">"Remover"</string>
     <string name="ui_no_custom_recovery_was_detected_on_this">"Nenhum recovery personalizado foi detectado neste dispositivo.\n\nO backup está no armazenamento interno:\n%1$s/\n\nSe o dispositivo entrar em um ciclo de reinicializações ou sofrer um hard brick, você não poderá acessar o Android ou um recovery personalizado para restaurar o backup interno.\n\nCopie a pasta de backup para um cartão SD, pendrive OTG, PC ou outro dispositivo para poder restaurá-la via fastboot, SP Flash Tool ou XFLasher em outro dispositivo."</string>
     <string name="ui_folder_npartitions_n_nthis_will_overwrite_those">"Pasta: %1$s\nPartições: %2$s\n\nEsta ação substituirá o conteúdo dessas partições.\nConfira se o backup corresponde à ROM e ao slot atuais."</string>
+    <string name="ui_wallpaper_unavailable">"Não foi possível acessar o papel de parede"</string>
+    <string name="ui_home_screen">"Tela inicial"</string>
+    <string name="ui_lock_screen">"Tela de bloqueio"</string>
+    <string name="ui_import_a_static_copy">"Importar uma cópia estática"</string>
+    <string name="ui_retry_with_root">"Tentar novamente com root"</string>
+    <string name="ui_read_only">"Somente leitura"</string>
 </resources>
