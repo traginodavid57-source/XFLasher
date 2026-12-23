@@ -53,11 +53,11 @@ jobs:
       - run: |
           sudo chmod 666 /dev/kvm
           mkdir shots
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           run-id: ${{ needs.artifact.outputs.run }}
           github-token: ${{ github.token }}
-          name: XFLasher-debug
+          name: app-debug.apk
           path: app/build/outputs/apk/debug
       - uses: reactivecircus/android-emulator-runner@v2
         with:

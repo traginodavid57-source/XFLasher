@@ -68,9 +68,9 @@ jobs:
 
       - name: Upload Debug APK
         if: inputs.variant != 'release'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
-          name: XFLasher-debug
+          archive: false
           path: app/build/outputs/apk/debug/app-debug.apk
           retention-days: 30
 
@@ -89,9 +89,9 @@ jobs:
 
       - name: Upload Release APK
         if: steps.release_build.outcome == 'success' && hashFiles('app/build/outputs/apk/release/app-release.apk') != ''
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
-          name: XFLasher-release
+          archive: false
           path: app/build/outputs/apk/release/app-release.apk
           retention-days: 30
 
@@ -103,9 +103,10 @@ jobs:
       contents: write
     steps:
       - name: Download APK artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
-          pattern: XFLasher-*
+          pattern: app-*.apk
+          merge-multiple: true
           path: artifacts
 
       - name: Create Release Assets
@@ -113,9 +114,9 @@ jobs:
           RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
           mkdir -p release-apks
-          cp artifacts/XFLasher-debug/app-debug.apk "release-apks/XFLasher-${RELEASE_TAG}-debug.apk"
-          if [ -f artifacts/XFLasher-release/app-release.apk ]; then
-            cp artifacts/XFLasher-release/app-release.apk "release-apks/XFLasher-${RELEASE_TAG}-release.apk"
+          cp artifacts/app-debug.apk "release-apks/XFLasher-${RELEASE_TAG}-debug.apk"
+          if [ -f artifacts/app-release.apk ]; then
+            cp artifacts/app-release.apk "release-apks/XFLasher-${RELEASE_TAG}-release.apk"
           fi
 
       - name: Upload to Release
