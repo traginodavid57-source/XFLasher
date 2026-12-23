@@ -7,7 +7,7 @@ material = "1.13.0"
 constraintlayout = "2.2.0"
 splashscreen = "1.0.1"
 composeBom = "2026.02.01"
-activityCompose = "1.10.0"
+activityCompose = "1.12.4"
 backdrop = "1.0.6"
 miuix = "0.8.7"
 

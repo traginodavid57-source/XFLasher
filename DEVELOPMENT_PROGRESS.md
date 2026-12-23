@@ -20,3 +20,5 @@ Verificar aparelhos reais ARM64/Mali, recortes, wallpapers protegidos, permissõ
 - ffdef55 adicionou validação em emuladores API 29, 30, 31 e 35. Os testes só usam um APK compilado da mesma árvore de código.
 - O build 51389577028 falhou porque o Miuix 0.8.7 não contém o RadioButton importado. O commit 746f140 usa o Checkbox disponível no AAR. A nova compilação é 51390284088 e a validação é 51390292003.
 - O estado ocupado do terminal já era local à Activity. A rotação automatizada é feita com o app ocioso. A sobrevivência do terminal à recriação durante operações críticas segue sem validação.
+
+- O Debug 51390284088 passou. Release falhou sem storeFile. Nos quatro emuladores, o diálogo Miuix encerrou o app por falta do NavigationEventDispatcherOwner. Activity Compose 1.12.4 incorpora NavigationEvent para ComponentActivity e ComponentDialog.
