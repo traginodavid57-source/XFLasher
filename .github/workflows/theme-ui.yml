@@ -1,0 +1,37 @@
+name: Theme UI
+on:
+  push:
+    branches: [feature/miuix-theme]
+    paths: ['.github/tests/theme_ui.py', '.github/workflows/theme-ui.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  visual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          sudo chmod 666 /dev/kvm
+          mkdir shots
+      - uses: actions/download-artifact@v4
+        with:
+          name: XFLasher-debug
+          path: app/build/outputs/apk/debug
+          run-id: 51371404976
+          github-token: ${{ github.token }}
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_5
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: python3 .github/tests/theme_ui.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots-35
+          path: shots
