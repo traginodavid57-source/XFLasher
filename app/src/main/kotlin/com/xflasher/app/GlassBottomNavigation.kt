@@ -12,6 +12,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -19,6 +20,8 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.kyant.backdrop.Backdrop
+import com.kyant.backdrop.drawBackdrop
+import com.kyant.backdrop.effects.blur
 import com.xflasher.app.glass.LiquidBottomTab
 import com.xflasher.app.glass.LiquidBottomTabs
 import androidx.compose.material.icons.Icons
@@ -47,9 +50,17 @@ internal fun GlassBottomNavigation(
     val colors = MaterialTheme.colorScheme
     if (appearance.style == UiStyle.MIUIX) {
         FloatingNavigationBar(
-            color = colors.surfaceContainer,
+            modifier = if (backdrop == null) Modifier else Modifier.drawBackdrop(
+                backdrop = backdrop,
+                shape = { RoundedCornerShape(24.dp) },
+                effects = { blur(16.dp.toPx()) },
+                highlight = null,
+                shadow = null,
+                onDrawSurface = { drawRect(colors.surfaceContainer.copy(alpha = .62f)) },
+            ),
+            color = if (backdrop == null) colors.surfaceContainer else Color.Transparent,
             cornerRadius = 24.dp,
-            shadowElevation = 1.dp,
+            shadowElevation = if (backdrop == null) 1.dp else 0.dp,
             defaultWindowInsetsPadding = false,
             mode = FloatingNavigationBarDisplayMode.IconOnly,
         ) {

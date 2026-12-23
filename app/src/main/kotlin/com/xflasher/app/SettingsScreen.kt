@@ -7,9 +7,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.ui.res.stringResource
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Checkbox as MiuixCheckbox
@@ -138,7 +135,6 @@ private fun ToggleRow(title: String, subtitle: String, checked: Boolean, onChang
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ChoiceRow(title: String, choices: List<String>, selected: Int, select: (Int) -> Unit) {
     var open by remember { mutableStateOf(false) }
@@ -154,18 +150,12 @@ private fun ChoiceRow(title: String, choices: List<String>, selected: Int, selec
             }
         }
     }
-    if (miuix) {
-        WindowBottomSheet(show = open, title = title, onDismissRequest = { open = false }) {
-            Column(Modifier.navigationBarsPadding()) { options() }
-        }
-    } else if (open) {
-        ModalBottomSheet(
-            onDismissRequest = { open = false },
-            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        ) {
-            Text(title, Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                style = MaterialTheme.typography.titleLarge)
-            options()
-        }
+    WindowBottomSheet(
+        show = open,
+        title = title,
+        backgroundColor = MaterialTheme.colorScheme.surfaceContainer,
+        onDismissRequest = { open = false },
+    ) {
+        Column(Modifier.navigationBarsPadding()) { options() }
     }
 }

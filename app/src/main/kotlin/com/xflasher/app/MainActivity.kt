@@ -175,9 +175,10 @@ class MainActivity : AppCompatActivity() {
                     val appearance = LocalAppearance.current
                     val glass = appearance.glass && composeNavVisible
                     val lightBars = !appearance.dark && composeNavVisible
-                    val navBackdrop = if (glass) rememberLayerBackdrop() else null
-                    val frostedPanels = wallpaper.image != null && composeNavVisible &&
-                        (glass || (appearance.style == UiStyle.MIUIX && appearance.effects && Build.VERSION.SDK_INT >= 31))
+                    val miuixBlur = appearance.style == UiStyle.MIUIX && appearance.effects &&
+                        composeNavVisible && Build.VERSION.SDK_INT >= 31
+                    val navBackdrop = if (glass || miuixBlur) rememberLayerBackdrop() else null
+                    val frostedPanels = wallpaper.image != null && (glass || miuixBlur)
                     val panelBackdrop = if (frostedPanels) rememberLayerBackdrop() else null
                     var navigationHeight by remember { mutableIntStateOf(0) }
                     val contentBottom = with(LocalDensity.current) { navigationHeight.toDp() } + 12.dp
