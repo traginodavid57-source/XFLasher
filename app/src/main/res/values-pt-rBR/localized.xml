@@ -74,7 +74,14 @@
     <string name="ui_operation_in_progress_please_wait_until_finished">"Operação em andamento! Aguarde a conclusão."</string>
     <string name="ui_cannot_open_url">"Não foi possível abrir o URL: "</string>
     <string name="ui_diagnostics_copied_to_clipboard">"Diagnóstico copiado para a área de transferência!"</string>
-    <string name="ui_cache_cleared_files_kb">"Cache limpo: %1$s arquivo(s) (%2$s KB)"</string>
+    <plurals name="cache_cleared">
+        <item quantity="one">Cache limpo: %1$d arquivo (%2$d KB)</item>
+        <item quantity="other">Cache limpo: %1$d arquivos (%2$d KB)</item>
+    </plurals>
+    <string name="file_label">Arquivo</string>
+    <string name="terminal_initializing">[|] INICIANDO</string>
+    <string name="no_ab_slots">Sem A/B</string>
+    <string name="root_ok">Root ativo</string>
     <string name="ui_detecting_custom_recovery">"Detectando recovery personalizado..."</string>
     <string name="ui_path_scanning">"Caminho: procurando..."</string>
     <string name="ui_custom_recovery">"Recovery personalizado"</string>

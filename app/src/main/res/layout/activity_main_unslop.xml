@@ -79,7 +79,7 @@
                     android:layout_height="wrap_content"
                     android:fontFamily="monospace"
                     android:gravity="center"
-                    android:text="[|] INITIALIZING"
+                    android:text="@string/terminal_initializing"
                     android:textColor="@color/unslop_accent"
                     android:textSize="15sp"
                     android:textStyle="bold" />

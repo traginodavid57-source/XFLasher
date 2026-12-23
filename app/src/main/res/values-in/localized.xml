@@ -102,7 +102,14 @@
     <string name="ui_operation_in_progress_please_wait_until_finished">"Operasi sedang berjalan! Mohon tunggu selesai."</string>
     <string name="ui_cannot_open_url">"Tidak dapat membuka tautan: "</string>
     <string name="ui_diagnostics_copied_to_clipboard">"Diagnostik disalin ke clipboard!"</string>
-    <string name="ui_cache_cleared_files_kb">"Cache dibersihkan: %1$s file (%2$s KB)"</string>
+    <plurals name="cache_cleared">
+        <item quantity="one">Cache dibersihkan: %1$d file (%2$d KB)</item>
+        <item quantity="other">Cache dibersihkan: %1$d file (%2$d KB)</item>
+    </plurals>
+    <string name="file_label">File</string>
+    <string name="terminal_initializing">[|] MEMULAI</string>
+    <string name="no_ab_slots">Non-A/B</string>
+    <string name="root_ok">Root aktif</string>
     <string name="ui_detecting_custom_recovery">"Mendeteksi custom recovery..."</string>
     <string name="ui_path_scanning">"Lokasi: memindai..."</string>
     <string name="ui_custom_recovery">"Custom Recovery"</string>

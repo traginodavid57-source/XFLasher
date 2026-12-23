@@ -125,7 +125,7 @@ class MainActivity : AppCompatActivity() {
             val file = copyUriToCache(uri, "input_image.img")
             if (file != null) {
                 selectedImgFile = file
-                tvImgPath = "File : ${file.name}\n${getString(R.string.ui_size)} : ${file.length() / 1024} KB\nCache: ${file.absolutePath}"
+                tvImgPath = "${getString(R.string.file_label)}: ${file.name}\n${getString(R.string.ui_size)} : ${file.length() / 1024} KB\nCache: ${file.absolutePath}"
                 appendLog(getString(R.string.ui_img_file_selected) + ": ${file.absolutePath}")
                 showStyledPartitionPickerDialog(file)
             }
@@ -137,7 +137,7 @@ class MainActivity : AppCompatActivity() {
             val file = copyUriToCache(uri, "anykernel.zip")
             if (file != null) {
                 selectedZipFile = file
-                tvZipPath = "File : ${file.name}\n${getString(R.string.ui_size)} : ${file.length() / 1024} KB\nCache: ${file.absolutePath}"
+                tvZipPath = "${getString(R.string.file_label)}: ${file.name}\n${getString(R.string.ui_size)} : ${file.length() / 1024} KB\nCache: ${file.absolutePath}"
                 zipReady = true
                 appendLog(getString(R.string.ui_anykernel_zip_file_selected) + ": ${file.absolutePath}")
             }
@@ -364,7 +364,7 @@ class MainActivity : AppCompatActivity() {
         zipReady = false
         Toast.makeText(
             this,
-            getString(R.string.ui_cache_cleared_files_kb, count, freed / 1024),
+            resources.getQuantityString(R.plurals.cache_cleared, count, count, freed / 1024),
             Toast.LENGTH_SHORT
         ).show()
     }
@@ -1012,8 +1012,8 @@ class MainActivity : AppCompatActivity() {
                 val (_, out) = ShellHelper.runAsRoot(
                     "su -v 2>/dev/null || ksud -V 2>/dev/null || magisk -v 2>/dev/null || uname -r"
                 )
-                val line = out.lines().firstOrNull { it.trim().isNotEmpty() }?.trim() ?: "Root OK"
-                if (line.contains("KernelSU", ignoreCase = true)) line else "$line (Root OK)"
+                val line = out.lines().firstOrNull { it.trim().isNotEmpty() }?.trim() ?: getString(R.string.root_ok)
+                if (line.contains("KernelSU", ignoreCase = true)) line else "$line (${getString(R.string.root_ok)})"
             } else {
                 getString(R.string.ui_no_root)
             }
@@ -1026,7 +1026,7 @@ class MainActivity : AppCompatActivity() {
 
             runOnUiThread {
                 tvRootStatus = rootVer
-                tvSlotStatus = if (slot.isNotEmpty()) "Slot ${slot.uppercase()} ($bootType)\n$abi" else "Non-A/B ($bootType)\n$abi"
+                tvSlotStatus = if (slot.isNotEmpty()) "Slot ${slot.uppercase()} ($bootType)\n$abi" else "${getString(R.string.no_ab_slots)} ($bootType)\n$abi"
                 tvPartDir = partDir
                 appendLog(getString(R.string.ui_status) + ": root=$rooted, slot=${slot.ifEmpty { "Non-A/B" }}, dir=$partDir")
             }
@@ -1155,7 +1155,7 @@ class MainActivity : AppCompatActivity() {
                     val tvDetail = TextView(this).apply {
                         val statusText = if (item.detected) getString(R.string.ui_detected_detail) else getString(R.string.ui_not_found_detail)
                         val statusColor = if (item.detected) "#4ADE80" else "#6B7280"
-                        text = "Target: ${item.name}  |  <font color='$statusColor'>$statusText</font>"
+                        text = "${getString(R.string.ui_target)}: ${item.name}  |  <font color='$statusColor'>$statusText</font>"
                         textSize = 11.5f
                         setTextColor(Color.parseColor("#9CA3AF"))
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
@@ -1616,7 +1616,7 @@ class MainActivity : AppCompatActivity() {
                 } else if (partSize > 0) {
                     getString(R.string.ui_partition_kb_sufficient, partSize / 1024)
                 } else null
-                val fileDesc = "File   : ${img.name} (${imgSize / 1024} KB)"
+                val fileDesc = "${getString(R.string.file_label)}: ${img.name} (${imgSize / 1024} KB)"
                 runOnUiThread {
                     showStyledRiskDialog(selectedPartitionName, fileDesc, risk, sizeWarning) {
                         startTerminalFlash(false, img, selectedPartitionName)
@@ -1624,7 +1624,7 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         } else {
-            val fileDesc = "File   : ${img.name} (${img.length() / 1024} KB)"
+            val fileDesc = "${getString(R.string.file_label)}: ${img.name} (${img.length() / 1024} KB)"
             showStyledRiskDialog(selectedPartitionName, fileDesc, risk) {
                 startTerminalFlash(false, img, selectedPartitionName)
             }
@@ -1638,7 +1638,7 @@ class MainActivity : AppCompatActivity() {
             return
         }
         val risk = FlashManager.getAnyKernelRisk()
-        val fileDesc = "File   : ${zip.name} (${zip.length() / 1024} KB)"
+        val fileDesc = "${getString(R.string.file_label)}: ${zip.name} (${zip.length() / 1024} KB)"
         showStyledRiskDialog("AnyKernel (.zip)", fileDesc, risk) {
             startTerminalFlash(true, zip, "auto")
         }
@@ -1776,7 +1776,7 @@ class MainActivity : AppCompatActivity() {
                     tvCuteMascot.text = "${spinners[idx % spinners.size]} " + getString(R.string.ui_xflash_running)
                     tvCuteAnim.text = statuses[idx % statuses.size]
                 } else {
-                    tvCuteMascot.text = "XFLASH TERMINAL"
+                    tvCuteMascot.setText(R.string.terminal_title)
                     tvCuteAnim.text = getString(R.string.ui_processing)
                 }
                 tvTerminalDot.alpha = if (dotState) 1.0f else 0.25f
@@ -1797,8 +1797,8 @@ class MainActivity : AppCompatActivity() {
 
             runOnUiThread {
                 tvTerminalLog.append(
-                    if (isAnyKernel) "=== FLASH AnyKernel ZIP ===\nFile: ${file.absolutePath}\n\n"
-                    else "=== FLASH IMG -> $partition ===\nFile: ${file.absolutePath}\n\n"
+                    if (isAnyKernel) "=== FLASH AnyKernel ZIP ===\n${getString(R.string.file_label)}: ${file.absolutePath}\n\n"
+                    else "=== FLASH IMG -> $partition ===\n${getString(R.string.file_label)}: ${file.absolutePath}\n\n"
                 )
             }
 

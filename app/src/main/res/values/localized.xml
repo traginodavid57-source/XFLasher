@@ -74,7 +74,14 @@
     <string name="ui_operation_in_progress_please_wait_until_finished">"Operation in progress! Please wait until finished."</string>
     <string name="ui_cannot_open_url">"Cannot open URL: "</string>
     <string name="ui_diagnostics_copied_to_clipboard">"Diagnostics copied to clipboard!"</string>
-    <string name="ui_cache_cleared_files_kb">"Cache cleared: %1$s files (%2$s KB)"</string>
+    <plurals name="cache_cleared">
+        <item quantity="one">Cache cleared: %1$d file (%2$d KB)</item>
+        <item quantity="other">Cache cleared: %1$d files (%2$d KB)</item>
+    </plurals>
+    <string name="file_label">File</string>
+    <string name="terminal_initializing">[|] INITIALIZING</string>
+    <string name="no_ab_slots">Non-A/B</string>
+    <string name="root_ok">Root OK</string>
     <string name="ui_detecting_custom_recovery">"Detecting custom recovery..."</string>
     <string name="ui_path_scanning">"Path: scanning..."</string>
     <string name="ui_custom_recovery">"Custom Recovery"</string>

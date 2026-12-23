@@ -23,7 +23,7 @@ object Lang {
         if (Build.VERSION.SDK_INT < 33) {
             AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag ?: "en"))
         } else if (!prefs.getBoolean(IMPORTED, false)) {
-            val manager = base.getSystemService(LocaleManager::class.java)
+            val manager = base.getSystemService(LocaleManager::class.java) ?: return
             if (manager.applicationLocales.isEmpty && tag != null) {
                 manager.applicationLocales = LocaleList.forLanguageTags(tag)
             }
@@ -44,7 +44,6 @@ object Lang {
 
     fun getLanguage(): String = prefs.getString(KEY, "en") ?: "en"
     fun displayName(): String = names[tags.indexOf(getLanguage()).coerceAtLeast(0)]
-    fun shortName(): String = getLanguage().substringBefore('-').uppercase()
 
     fun setLanguage(lang: String) {
         if (lang !in tags) return
@@ -55,7 +54,4 @@ object Lang {
     // Non-UI diagnostics share the same locale as the hosting Activity.
     fun string(id: Int, vararg args: Any): String =
         if (args.isEmpty()) resources.getString(id) else resources.getString(id, *args)
-
-    fun isIndo(): Boolean = getLanguage() == "id"
-    fun t(en: String, id: String): String = if (isIndo()) id else en
 }
