@@ -57,3 +57,8 @@ Rollback: git revert --no-commit 5d5abfa..HEAD && git commit.
 - Debug 51449508215 passou. Theme UI 51449514394 passou em API 29, 30, 31 e 35. Validou as cinco abas em cada estilo, modos do sistema/claro/escuro, oito switches, persistência, idiomas e rotação de Ajustes. API 35 validou wallpaper personalizado, desfoque, escurecimento, reset e remoção.
 - Capturas revisadas na API 35 para Glass, Miuix, Material e wallpaper. Os quatro buffers de crash estavam vazios. Pendentes: validação em Mali, medição de fluidez, análise dedicada de ANR/renderização, recortes e fontes grandes, rotação de todas as abas e wallpaper do sistema em hardware físico.
 - Rollback da interface nesta rodada: git revert 0bf3c51 b0c872b 838b4c5.
+
+### APK direto e navegação por ícones
+- 679fcdb publica app-debug.apk e app-release.apk com upload-artifact v7 e archive: false. Theme UI e publicação de Release usam download-artifact v8.
+- 3c04c23 remove os rótulos visuais das cinco abas em todos os estilos, preservando as descrições localizadas. f40f278 adapta a automação aos limites reportados por UIAutomator.
+- Debug 51456163176 publicado como APK direto. Theme UI 51457025139 passou nas APIs 29, 30 e 31. Ver o mesmo run para o resultado da API 35. Release assinado não foi executado nesta rodada.
