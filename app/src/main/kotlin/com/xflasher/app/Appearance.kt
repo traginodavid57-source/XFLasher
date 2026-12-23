@@ -108,7 +108,7 @@ internal fun AppButton(label: String, onClick: () -> Unit, modifier: Modifier = 
             onClick = onClick, modifier = modifier,
             backdrop = LocalButtonBackdrop.current ?: rememberCanvasBackdrop { drawRect(colors.surface) },
             surfaceColor = colors.primary.copy(alpha = .82f),
-        ) { Text(label, color = colors.onPrimary) }
+        ) { Text(label, style = MaterialTheme.typography.labelLarge, color = colors.onPrimary) }
         else -> Button(onClick, modifier, enabled) { Text(label) }
     }
 }
