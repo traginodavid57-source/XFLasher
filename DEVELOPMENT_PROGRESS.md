@@ -45,3 +45,9 @@ Rollback: git revert --no-commit 5d5abfa..HEAD && git commit.
 - Build APK passou. Theme UI passou nas APIs 29, 30 e 31. A API 35 falhou por ANR do Quickstep (launcher do emulador), crash.txt vazio; lente e wallpaper na 35 seguem sem validação.
 - Revisão das capturas 31: corrigidos cores de superfície do Miuix, cards só de título e divisores sobrando. Teste agora dispensa ANR de outros apps. Correções ainda não compiladas.
 - Pendente: capturas com wallpaper (API 35), que é onde o vidro e o blur localizado aparecem.
+
+## Correção de interface sobre 1cc7e63
+- 838b4c5: cards Glass e Miuix com blur local de 8 dp sobre wallpaper, camada tonal para contraste e fallback sólido. O wallpaper mantém a regulagem global em Wallpaper.kt. Botões e switches comuns usam componentes sólidos. Títulos ficam fora dos cards.
+- A barra Glass mantém lente, gestos e animações do catálogo Backdrop 1.0.6 (896a94a). A barra Miuix usa FloatingNavigationBar sem backdrop extra. Material usa NavigationBar e NavigationBarItem oficiais em uma superfície flutuante; a toolbar Expressive foi avaliada, mas o componente de navegação mantém o indicador selecionado e os rótulos das cinco abas.
+- MainActivity mede a altura da barra e dos insets para definir a folga de rolagem em todas as abas. A separação entre conteúdo e controles segue o exemplo do Kotlin, com APIs Android.
+- b0c872b amplia Theme UI para visitar as cinco abas em cada tema. Build Debug 51448563624 e Theme UI 51448562103 em andamento. Rollback do refinamento atual: reverta b0c872b e 838b4c5, nessa ordem.
