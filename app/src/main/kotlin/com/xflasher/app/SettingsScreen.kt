@@ -12,7 +12,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
 import androidx.compose.ui.res.stringResource
 import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.RadioButton as MiuixRadio
+import top.yukonga.miuix.kmp.basic.Checkbox as MiuixCheckbox
 import top.yukonga.miuix.kmp.extra.SuperSwitch
 import top.yukonga.miuix.kmp.extra.WindowDialog
 import androidx.compose.material3.RadioButton
@@ -148,7 +148,7 @@ private fun ChoiceRow(title: String, choices: List<String>, selected: Int, selec
         Column(Modifier.verticalScroll(rememberScrollState())) {
             choices.forEachIndexed { index, label ->
                 SettingRow(label, "", onClick = { open = false; select(index) }) {
-                    if (miuix) MiuixRadio(index == selected, null)
+                    if (miuix) MiuixCheckbox(index == selected, null)
                     else RadioButton(index == selected, null)
                 }
             }
