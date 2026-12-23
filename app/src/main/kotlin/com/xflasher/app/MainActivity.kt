@@ -220,7 +220,10 @@ class MainActivity : AppCompatActivity() {
                         }
                         if (composeNavVisible) Box(Modifier.align(Alignment.BottomCenter)
                             .onSizeChanged { navigationHeight = it.height }
-                            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))) {
+                            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+                            // Miuix already positions its floating bar above the system navigation.
+                            .then(if (appearance.style == UiStyle.MIUIX) Modifier else
+                                Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)))) {
                             GlassBottomNavigation(selectedIndex = currentTab, backdrop = navBackdrop, onSelected = ::switchTab)
                         }
                     }
