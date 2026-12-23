@@ -47,7 +47,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.runtime.Composable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
@@ -66,7 +75,6 @@ import kotlin.concurrent.thread
 class MainActivity : AppCompatActivity() {
 
     private lateinit var legacyLayout: View
-    private lateinit var scrollView: ScrollView
     private lateinit var layoutTerminal: LinearLayout
     private lateinit var tvTerminalDot: TextView
     private lateinit var tvTerminalTargetBadge: TextView
@@ -79,41 +87,27 @@ class MainActivity : AppCompatActivity() {
     private lateinit var btnTerminalDone: Button
     private lateinit var btnTerminalReboot: Button
     private lateinit var btnCopyTerminal: TextView
-    private lateinit var tvLangSwitch: TextView
+    private var tvHeroDevice by mutableStateOf("—")
+    private var tvRootStatus by mutableStateOf("—")
+    private var tvSlotStatus by mutableStateOf("—")
+    private var tvAndroidApi by mutableStateOf("—")
+    private var tvDeviceModel by mutableStateOf("—")
+    private var tvSystemVersion by mutableStateOf("—")
+    private var tvArch by mutableStateOf("—")
+    private var tvKernel by mutableStateOf("—")
+    private var tvPartDir by mutableStateOf("—")
+    private var tvImgPath by mutableStateOf("—")
+    private var tvZipPath by mutableStateOf("—")
+    private var tvSelectedPartition by mutableStateOf("—")
+    private var tvLog by mutableStateOf("—")
+    private var tvRecoveryInfo by mutableStateOf("—")
+    private var tvRecoveryPath by mutableStateOf("—")
 
-    private lateinit var layoutHome: LinearLayout
-    private lateinit var layoutFlash: LinearLayout
-    private lateinit var layoutBackup: LinearLayout
-    private lateinit var layoutAbout: LinearLayout
-
-    private lateinit var flashHub: LinearLayout
-    private lateinit var flashPartitionMenu: LinearLayout
-    private lateinit var flashAnyKernelMenu: LinearLayout
-
-
-
-    private lateinit var tvHeroDevice: TextView
-    private lateinit var tvRootStatus: TextView
-    private lateinit var tvSlotStatus: TextView
-    private lateinit var tvAndroidApi: TextView
-    private lateinit var tvDeviceModel: TextView
-    private lateinit var tvSystemVersion: TextView
-    private lateinit var tvArch: TextView
-    private lateinit var tvKernel: TextView
-    private lateinit var tvPartDir: TextView
-
-    private lateinit var tvImgPath: TextView
-    private lateinit var tvZipPath: TextView
-    private lateinit var tvSelectedPartition: TextView
-    private lateinit var tvLog: TextView
-
-    private lateinit var tvRecoveryInfo: TextView
-    private lateinit var tvRecoveryPath: TextView
-    private lateinit var backupPartitionContainer: LinearLayout
-    private lateinit var backupListContainer: LinearLayout
-
-    private lateinit var btnFlashImg: Button
-    private lateinit var btnFlashZip: Button
+    private var flashMenu by mutableIntStateOf(0)
+    private var imageReady by mutableStateOf(false)
+    private var zipReady by mutableStateOf(false)
+    private var entries by mutableStateOf<List<BackupEntry>>(emptyList())
+    private val backupPartitionChecks = androidx.compose.runtime.mutableStateMapOf<String, Boolean>()
 
     private var selectedImgFile: File? = null
     private var selectedZipFile: File? = null
@@ -122,11 +116,7 @@ class MainActivity : AppCompatActivity() {
     private var isBusyNow: Boolean = false
     private var composeNavVisible by mutableStateOf(true)
     private val wallpaper by lazy { Wallpaper(this) }
-    private val glassKey = "liquid_glass"
-    private var glassEnabled by mutableStateOf(true)
-
     private var currentRecoveryInfo: RecoveryInfo? = null
-    private val backupPartitionChecks = mutableMapOf<String, CheckBox>()
 
     private val mainHandler = Handler(Looper.getMainLooper())
 
@@ -135,8 +125,8 @@ class MainActivity : AppCompatActivity() {
             val file = copyUriToCache(uri, "input_image.img")
             if (file != null) {
                 selectedImgFile = file
-                tvImgPath.text = "File : ${file.name}\n${Lang.t("Size", "Ukuran")} : ${file.length() / 1024} KB\nCache: ${file.absolutePath}"
-                appendLog(Lang.t("IMG file selected", "File IMG dipilih") + ": ${file.absolutePath}")
+                tvImgPath = "File : ${file.name}\n${getString(R.string.ui_size)} : ${file.length() / 1024} KB\nCache: ${file.absolutePath}"
+                appendLog(getString(R.string.ui_img_file_selected) + ": ${file.absolutePath}")
                 showStyledPartitionPickerDialog(file)
             }
         }
@@ -147,10 +137,9 @@ class MainActivity : AppCompatActivity() {
             val file = copyUriToCache(uri, "anykernel.zip")
             if (file != null) {
                 selectedZipFile = file
-                tvZipPath.text = "File : ${file.name}\n${Lang.t("Size", "Ukuran")} : ${file.length() / 1024} KB\nCache: ${file.absolutePath}"
-                btnFlashZip.isEnabled = true
-                btnFlashZip.alpha = 1f
-                appendLog(Lang.t("AnyKernel ZIP file selected", "File AnyKernel ZIP dipilih") + ": ${file.absolutePath}")
+                tvZipPath = "File : ${file.name}\n${getString(R.string.ui_size)} : ${file.length() / 1024} KB\nCache: ${file.absolutePath}"
+                zipReady = true
+                appendLog(getString(R.string.ui_anykernel_zip_file_selected) + ": ${file.absolutePath}")
             }
         }
     }
@@ -158,80 +147,79 @@ class MainActivity : AppCompatActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putInt("current_tab", currentTab)
+        outState.putInt("flash_menu", flashMenu)
+    }
+
+    override fun attachBaseContext(base: android.content.Context) {
+        Lang.restore(base)
+        super.attachBaseContext(base)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Crash handler para ver o erro no logcat
-        Thread.setDefaultUncaughtExceptionHandler { _, throwable ->
-            android.util.Log.e("XFLasherCrash", "Crash onCreate", throwable)
-        }
-
         Lang.init(this)
-        glassEnabled = getSharedPreferences("xflasher_prefs", MODE_PRIVATE).getBoolean(glassKey, true)
         supportActionBar?.hide()
-        // Status bar is now transparent via theme, no need to set color here
-
+        androidx.core.view.WindowCompat.setDecorFitsSystemWindows(window, false)
+        window.statusBarColor = android.graphics.Color.TRANSPARENT
+        window.navigationBarColor = android.graphics.Color.TRANSPARENT
         legacyLayout = layoutInflater.inflate(R.layout.activity_main_unslop, null, false)
         val composeRoot = ComposeView(this).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setContent {
-                val navBackdrop = if (glassEnabled && composeNavVisible && Build.VERSION.SDK_INT >= 31) {
-                    rememberLayerBackdrop()
-                } else null
-                LaunchedEffect(wallpaper.version) { wallpaper.load() }
-                SideEffect {
-                    legacyLayout.setBackgroundColor(
-                        if (wallpaper.image != null) Color.TRANSPARENT else getColor(R.color.unslop_bg)
-                    )
-                }
-                Box(Modifier.fillMaxSize()) {
-                    Box(Modifier.fillMaxSize().then(
-                        if (navBackdrop != null) Modifier.layerBackdrop(navBackdrop) else Modifier
-                    )) {
-                        WallpaperLayer(wallpaper, Modifier.fillMaxSize())
-                        AndroidView(
-                            factory = { legacyLayout },
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                        if (currentTab == 4 && composeNavVisible) {
-                            SettingsScreen(
-                                glass = glassEnabled && Build.VERSION.SDK_INT >= 31,
-                                onGlassChange = { glassEnabled = it },
-                                wallpaper = wallpaper,
-                                onLanguage = ::showLanguagePickerDialog,
-                                onClearCache = ::clearTempCache,
-                            )
+                XFlasherTheme {
+                    val appearance = LocalAppearance.current
+                    val glass = appearance.glass && composeNavVisible
+                    val lightBars = !appearance.dark && composeNavVisible
+                    val navBackdrop = if (glass) rememberLayerBackdrop() else null
+                    val buttons = if (glass) rememberLayerBackdrop() else null
+                    LaunchedEffect(Unit) { wallpaper.load() }
+                    SideEffect {
+                        androidx.core.view.WindowCompat.getInsetsController(window, window.decorView).apply {
+                            isAppearanceLightStatusBars = lightBars
+                            isAppearanceLightNavigationBars = lightBars
                         }
                     }
-                    AnimatedVisibility(
-                        visible = composeNavVisible,
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .then(if (glassEnabled) Modifier.navigationBarsPadding() else Modifier),
-                    ) {
-                        GlassBottomNavigation(
-                            selectedIndex = currentTab,
-                            backdrop = navBackdrop,
-                            material = !glassEnabled,
-                            onSelected = ::switchTab,
-                        )
+                    Box(Modifier.fillMaxSize()) {
+                        Box(Modifier.fillMaxSize().then(
+                            if (navBackdrop != null) Modifier.layerBackdrop(navBackdrop) else Modifier
+                        )) {
+                            Box(Modifier.fillMaxSize().then(
+                                if (buttons != null) Modifier.layerBackdrop(buttons) else Modifier
+                            ).background(MaterialTheme.colorScheme.background)) {
+                                WallpaperLayer(wallpaper, Modifier.fillMaxSize())
+                            }
+                            androidx.compose.runtime.CompositionLocalProvider(LocalButtonBackdrop provides buttons) {
+                                Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(
+                                    WindowInsetsSides.Top + WindowInsetsSides.Horizontal
+                                ))) {
+                                    if (!composeNavVisible) {
+                                        AndroidView({ legacyLayout }, Modifier.fillMaxSize().navigationBarsPadding())
+                                    } else if (currentTab == 4) {
+                                        SettingsScreen(wallpaper = wallpaper, onLanguage = ::showLanguagePickerDialog,
+                                            onClearCache = ::clearTempCache)
+                                    } else MainPage()
+                                }
+                            }
+                        }
+                        if (composeNavVisible && wallpaper.image != null) {
+                            val scrim = MaterialTheme.colorScheme.background.copy(alpha = .84f)
+                            Spacer(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(scrim))
+                            if (appearance.style == UiStyle.GLASS) {
+                                Spacer(Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                                    .windowInsetsBottomHeight(WindowInsets.navigationBars).background(scrim))
+                            }
+                        }
+                        if (composeNavVisible) Box(Modifier.align(Alignment.BottomCenter)
+                            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+                            .then(if (appearance.style == UiStyle.GLASS) Modifier.navigationBarsPadding() else Modifier)) {
+                            GlassBottomNavigation(selectedIndex = currentTab, backdrop = navBackdrop, onSelected = ::switchTab)
+                        }
                     }
                 }
             }
         }
         setContentView(composeRoot)
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            val decorView = window.decorView
-            decorView.setSystemUiVisibility(
-                View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                        or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-                        or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-            )
-        }
-
-        scrollView = legacyView(R.id.scrollView)
         layoutTerminal = legacyView(R.id.layoutTerminal)
         tvTerminalDot = legacyView(R.id.tvTerminalDot)
         tvTerminalTargetBadge = legacyView(R.id.tvTerminalTargetBadge)
@@ -244,78 +232,15 @@ class MainActivity : AppCompatActivity() {
         btnTerminalDone = legacyView(R.id.btnTerminalDone)
         btnTerminalReboot = legacyView(R.id.btnTerminalReboot)
         btnCopyTerminal = legacyView(R.id.btnCopyTerminal)
-        tvLangSwitch = legacyView(R.id.tvLangSwitch)
-
-        layoutHome = legacyView(R.id.layoutHome)
-        layoutFlash = legacyView(R.id.layoutFlash)
-        layoutBackup = legacyView(R.id.layoutBackup)
-        layoutAbout = legacyView(R.id.layoutAbout)
-
-        flashHub = legacyView(R.id.flashHub)
-        flashPartitionMenu = legacyView(R.id.flashPartitionMenu)
-        flashAnyKernelMenu = legacyView(R.id.flashAnyKernelMenu)
-
-
-        tvHeroDevice = legacyView(R.id.tvHeroDevice)
-        tvRootStatus = legacyView(R.id.tvRootStatus)
-        tvSlotStatus = legacyView(R.id.tvSlotStatus)
-        tvAndroidApi = legacyView(R.id.tvAndroidApi)
-        tvDeviceModel = legacyView(R.id.tvDeviceModel)
-        tvSystemVersion = legacyView(R.id.tvSystemVersion)
-        tvArch = legacyView(R.id.tvArch)
-        tvKernel = legacyView(R.id.tvKernel)
-        tvPartDir = legacyView(R.id.tvPartDir)
-
-        tvImgPath = legacyView(R.id.tvImgPath)
-        tvZipPath = legacyView(R.id.tvZipPath)
-        tvSelectedPartition = legacyView(R.id.tvSelectedPartition)
-        tvLog = legacyView(R.id.tvLog)
-
-        tvRecoveryInfo = legacyView(R.id.tvRecoveryInfo)
-        tvRecoveryPath = legacyView(R.id.tvRecoveryPath)
-        backupPartitionContainer = legacyView(R.id.backupPartitionContainer)
-        backupListContainer = legacyView(R.id.backupListContainer)
-
-        btnFlashImg = legacyView(R.id.btnFlashImg)
-        btnFlashZip = legacyView(R.id.btnFlashZip)
-
-        // Semua lateinit sudah diinisialisasi di atas, baru terapkan terjemahan
-        applyStaticXmlTranslations()
-
-        btnFlashImg.alpha = 0.5f
-        btnFlashZip.alpha = 0.5f
-
-        tvLangSwitch.text = if (Lang.isIndo()) "ID" else "EN"
-        legacyView<View>(R.id.cardLangSwitch).setOnClickListener {
-            showLanguagePickerDialog()
-        }
-
-        setupBackupPartitionCheckboxes()
         setupBackNavigation()
-
-
-
-        legacyView<Button>(R.id.btnGoPartitionMode).setOnClickListener { showFlashSubMenu(1) }
-        legacyView<Button>(R.id.btnGoAnyKernelMode).setOnClickListener { showFlashSubMenu(2) }
-        legacyView<Button>(R.id.btnBackFromPartition).setOnClickListener { showFlashSubMenu(0) }
-        legacyView<Button>(R.id.btnBackFromAnyKernel).setOnClickListener { showFlashSubMenu(0) }
-
-        legacyView<Button>(R.id.btnPickImg).setOnClickListener { pickImgLauncher.launch("*/*") }
-        legacyView<Button>(R.id.btnPickZip).setOnClickListener { pickZipLauncher.launch("*/*") }
-
-        btnFlashImg.setOnClickListener { confirmRiskAndFlashImage() }
-        btnFlashZip.setOnClickListener { confirmRiskAndFlashAnyKernel() }
-
-        legacyView<Button>(R.id.btnCheckRoot).setOnClickListener { checkDeviceAndRoot() }
-        legacyView<Button>(R.id.btnClearLog).setOnClickListener { tvLog.text = Lang.t("Ready...\n", "Siap...\n") }
-
-        legacyView<Button>(R.id.btnRefreshRecovery).setOnClickListener { refreshRecoveryAndBackups() }
-        legacyView<Button>(R.id.btnCreateRecoveryBackup).setOnClickListener { confirmCreateRecoveryBackup() }
+        for (part in FlashManager.backupPartitions) {
+            backupPartitionChecks[part] = part in setOf("boot", "init_boot", "vendor_boot", "dtbo")
+        }
 
         btnCopyTerminal.setOnClickListener {
             val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
             cm.setPrimaryClip(ClipData.newPlainText("XFLasher Log", tvTerminalLog.text.toString()))
-            Toast.makeText(this, Lang.t("Terminal log copied!", "Log terminal disalin!"), Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.ui_terminal_log_copied), Toast.LENGTH_SHORT).show()
         }
 
         btnTerminalDone.setOnClickListener {
@@ -326,259 +251,29 @@ class MainActivity : AppCompatActivity() {
             showStyledRebootConfirmDialog()
         }
 
-        legacyView<View>(R.id.rowDevAuthor).setOnClickListener {
-            openUrl("https://t.me/sennamyb")
-        }
-        legacyView<View>(R.id.rowTelegram).setOnClickListener {
-            openUrl("https://t.me/sennamyb")
-        }
-        legacyView<View>(R.id.rowGithub).setOnClickListener {
-            openUrl("https://github.com/sennamyb")
-        }
-        legacyView<View>(R.id.rowUpdates).setOnClickListener {
-            switchTab(4)
-        }
-        legacyView<View>(R.id.rowRefreshInfo).setOnClickListener {
-            checkDeviceAndRoot()
-            Toast.makeText(this, Lang.t("Diagnostics updated!", "Diagnostik diperbarui!"), Toast.LENGTH_SHORT).show()
-        }
-        legacyView<View>(R.id.rowModuleSettings).setOnClickListener {
-            switchTab(1)
-        }
-        legacyView<Button>(R.id.btnExportDiagnostics).setOnClickListener {
-            exportDiagnosticsToClipboard()
-        }
-
         fillBasicDeviceInfo()
-        switchTab(0)
-        checkDeviceAndRoot()
-        refreshRecoveryAndBackups()
-
-        savedInstanceState?.getInt("current_tab")?.takeIf { it != 0 }?.let(::switchTab)
-    }
-
-    private fun applyStaticXmlTranslations() {
-        legacyView<TextView>(R.id.tvTitleHome).text = Lang.t("Home", "Beranda")
-        legacyView<TextView>(R.id.tvTitleFlash).text = Lang.t("Flash Center", "Pusat Flash")
-        legacyView<TextView>(R.id.tvTitleBackup).text = Lang.t("Backup Center", "Pusat Backup")
-        legacyView<TextView>(R.id.tvTitleAbout).text = Lang.t("About XFLasher", "Tentang XFLasher")
-
-
-
-        legacyView<TextView>(R.id.tvLblRootStatus).text = Lang.t("Root status", "Status Root")
-        legacyView<TextView>(R.id.tvLblSlotStatus).text = Lang.t("Slot / Bootloader", "Slot / Bootloader")
-        legacyView<TextView>(R.id.tvLblAndroidApi).text = Lang.t("Android / API", "Android / API")
-        legacyView<TextView>(R.id.tvLblDeviceModel).text = Lang.t("Device model", "Model perangkat")
-        legacyView<TextView>(R.id.tvLblSystemVersion).text = Lang.t("System version", "Versi sistem")
-        legacyView<TextView>(R.id.tvLblArch).text = Lang.t("System architecture", "Arsitektur sistem")
-        legacyView<TextView>(R.id.tvLblKernel).text = Lang.t("Kernel version", "Versi kernel")
-        legacyView<TextView>(R.id.tvLblPartDir).text = Lang.t("Partition directory", "Direktori partisi")
-        legacyView<TextView>(R.id.tvRootStatus).text = Lang.t("Checking...", "Memeriksa...")
-        legacyView<TextView>(R.id.tvSlotStatus).text = Lang.t("Checking...", "Memeriksa...")
-        legacyView<Button>(R.id.btnCheckRoot).text = Lang.t("Refresh Device Status", "Segarkan Status Perangkat")
-
-        legacyView<TextView>(R.id.tvFlashHubSub).text = Lang.t(
-            "Choose the type of file you want to flash:",
-            "Pilih jenis file yang ingin kamu flash:"
-        )
-        legacyView<TextView>(R.id.tvCardPartTitle).text = Lang.t("Flash Partition (.img)", "Flash Partisi (.img)")
-        legacyView<TextView>(R.id.tvCardPartDesc).text = Lang.t(
-            "Flash raw image files to boot, init_boot, vendor_boot, recovery, vbmeta, dtbo, modem, or bootloader partitions (lk / abl / xbl).",
-            "Flash file image mentah ke boot, init_boot, vendor_boot, recovery, vbmeta, dtbo, modem, atau bootloader (lk / abl / xbl)."
-        )
-        legacyView<Button>(R.id.btnGoPartitionMode).text = Lang.t("Open Partition Flash Menu", "Buka Menu Flash Partisi")
-        legacyView<TextView>(R.id.tvCardAkTitle).text = Lang.t("Flash AnyKernel (.zip)", "Flash AnyKernel (.zip)")
-        legacyView<TextView>(R.id.tvCardAkDesc).text = Lang.t(
-            "Flash AnyKernel3 packages (.zip) automatically via update-binary script.",
-            "Flash paket AnyKernel3 (.zip) otomatis melalui script update-binary."
-        )
-        legacyView<Button>(R.id.btnGoAnyKernelMode).text = Lang.t("Open AnyKernel Flash Menu", "Buka Menu Flash AnyKernel")
-
-        legacyView<Button>(R.id.btnBackFromPartition).text = Lang.t("Back", "Kembali")
-        legacyView<TextView>(R.id.tvModePartTitle).text = Lang.t("Mode: Flash Partition (.img)", "Mode: Flash Partisi (.img)")
-        legacyView<TextView>(R.id.tvImgPath).text = Lang.t("No .img file selected yet", "Belum ada file .img dipilih")
-        legacyView<TextView>(R.id.tvSelectedPartition).text = Lang.t("Target partition: (not selected)", "Partisi target: (belum dipilih)")
-        legacyView<Button>(R.id.btnPickImg).text = Lang.t("XFLash - Select .img File", "XFLash - Pilih File .img")
-        legacyView<Button>(R.id.btnFlashImg).text = Lang.t("Start Flash (.img)", "Mulai Flash (.img)")
-
-        legacyView<Button>(R.id.btnBackFromAnyKernel).text = Lang.t("Back", "Kembali")
-        legacyView<TextView>(R.id.tvModeAkTitle).text = Lang.t("Mode: Flash AnyKernel (.zip)", "Mode: Flash AnyKernel (.zip)")
-        legacyView<TextView>(R.id.tvZipPath).text = Lang.t("No .zip file selected yet", "Belum ada file .zip dipilih")
-        legacyView<TextView>(R.id.tvTargetAutoAk).text = Lang.t("Target partition: Automatic by AnyKernel3", "Partisi target: Otomatis oleh AnyKernel3")
-        legacyView<Button>(R.id.btnPickZip).text = Lang.t("XFLash - Select .zip File", "XFLash - Pilih File .zip")
-        legacyView<Button>(R.id.btnFlashZip).text = Lang.t("Start Flash (AnyKernel)", "Mulai Flash (AnyKernel)")
-
-        legacyView<TextView>(R.id.tvLblDetectedRecovery).text = Lang.t("Detected Custom Recovery", "Custom Recovery Terdeteksi")
-        legacyView<TextView>(R.id.tvRecoveryInfo).text = Lang.t("Detecting recovery...", "Mendeteksi recovery...")
-        legacyView<TextView>(R.id.tvRecoveryPath).text = Lang.t("Path: -", "Lokasi: -")
-        legacyView<Button>(R.id.btnRefreshRecovery).text = Lang.t("Re-detect Recovery & Refresh Backups", "Deteksi Ulang Recovery & Segarkan Backup")
-        legacyView<TextView>(R.id.tvLblCreateBackup).text = Lang.t("Create Recovery-Compatible Backup", "Buat Backup Kompatibel Recovery")
-        legacyView<TextView>(R.id.tvCreateBackupDesc).text = Lang.t(
-            "Saved in native .emmc.win format with SHA256 checksum so TWRP / OrangeFox / PBRP can detect it directly.",
-            "Disimpan dalam format .emmc.win asli dengan checksum SHA256 agar TWRP / OrangeFox / PBRP langsung mendeteksinya."
-        )
-        legacyView<Button>(R.id.btnCreateRecoveryBackup).text = Lang.t("Create Backup Now", "Buat Backup Sekarang")
-        legacyView<TextView>(R.id.tvLblExistingBackups).text = Lang.t("Existing Recovery Backups", "Daftar Backup Recovery")
-
-        legacyView<TextView>(R.id.tvAboutDesc).text = Lang.t(
-            "A tool for flashing raw .img partitions, AnyKernel3 .zip packages, and creating custom recovery backups via root.",
-            "Alat untuk flash partisi .img mentah, paket AnyKernel3 .zip, dan membuat backup custom recovery via root."
-        )
-        legacyView<TextView>(R.id.tvRowRefreshTitle).text = Lang.t("Refresh Diagnostics", "Segarkan Diagnostik")
-        legacyView<TextView>(R.id.tvRowRefreshSub).text = Lang.t(
-            "Update root status, slot, and partition list",
-            "Perbarui status root, slot, dan daftar partisi"
-        )
-        legacyView<TextView>(R.id.tvRowFlashTitle).text = Lang.t("Flash Center", "Pusat Flash")
-        legacyView<TextView>(R.id.tvRowFlashSub).text = Lang.t("Open main flash menu", "Buka menu utama flash")
-        legacyView<TextView>(R.id.tvRowSettingsTitle).text = Lang.t("Settings", "Pengaturan")
-        legacyView<TextView>(R.id.tvRowSettingsSub).text = Lang.t(
-            "Flash preferences, auto-reboot, font size & logs",
-            "Preferensi flash, auto-reboot, ukuran font & log"
-        )
-        legacyView<TextView>(R.id.tvSectionDev).text = Lang.t("Developer", "Pengembang")
-        legacyView<TextView>(R.id.tvDevRole).text = Lang.t("Author & Maintainer", "Penulis & Pemelihara")
-        legacyView<TextView>(R.id.tvSectionContact).text = Lang.t("Contact & Links", "Kontak & Tautan")
-        legacyView<Button>(R.id.btnExportDiagnostics).text = Lang.t("Export diagnostics", "Ekspor diagnostik")
-        legacyView<TextView>(R.id.tvLblLogOutput).text = Lang.t("Log Output", "Keluaran Log")
-        legacyView<Button>(R.id.btnClearLog).text = Lang.t("Clear Log", "Hapus Log")
-        legacyView<TextView>(R.id.tvLog).text = Lang.t("Ready...\n", "Siap...\n")
-
-        btnCopyTerminal.text = Lang.t("Copy Log", "Salin Log")
-        btnTerminalDone.text = Lang.t("Operation in progress, please wait...", "Sedang memproses, mohon tunggu...")
-        btnTerminalReboot.text = Lang.t("Reboot Device", "Reboot Perangkat")
-        tvCuteAnim.text = Lang.t("Preparing XFLash process...", "Menyiapkan proses XFLash...")
-        tvTerminalLog.text = Lang.t("Waiting for command...\n", "Menunggu perintah...\n")
+        currentTab = savedInstanceState?.getInt("current_tab")?.coerceIn(0, 4) ?: 0
+        flashMenu = savedInstanceState?.getInt("flash_menu") ?: 0
+        tvImgPath = getString(R.string.ui_no_img_file_selected_yet)
+        tvZipPath = getString(R.string.ui_no_zip_file_selected_yet)
+        tvSelectedPartition = getString(R.string.ui_target_partition_not_selected)
+        tvLog = getString(R.string.ready_log)
+        btnCopyTerminal.text = getString(R.string.copy_log)
+        btnTerminalDone.text = getString(R.string.terminal_in_progress)
+        btnTerminalReboot.text = getString(R.string.reboot_device)
+        tvCuteAnim.text = getString(R.string.terminal_preparing)
+        tvTerminalLog.text = getString(R.string.waiting_command)
     }
 
     private fun showLanguagePickerDialog() {
-        val dp = resources.displayMetrics.density
-        val current = Lang.getLanguage()
-
-        val container = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            background = GradientDrawable().apply {
-                setColor(Color.parseColor("#13151D"))
-                cornerRadius = 24f * dp
-                setStroke((1.2f * dp).toInt(), Color.parseColor("#2A2F3D"))
+        AlertDialog.Builder(this)
+            .setTitle(R.string.ui_select_language)
+            .setSingleChoiceItems(Lang.names, Lang.tags.indexOf(Lang.getLanguage())) { dialog, index ->
+                dialog.dismiss()
+                Lang.setLanguage(Lang.tags[index])
             }
-            setPadding((18 * dp).toInt(), (18 * dp).toInt(), (18 * dp).toInt(), (14 * dp).toInt())
-        }
-
-        container.addView(TextView(this).apply {
-            text = Lang.t("Select Language", "Pilih Bahasa")
-            setTextColor(Color.WHITE)
-            textSize = 18f
-            setTypeface(typeface, Typeface.BOLD)
-        })
-
-        container.addView(TextView(this).apply {
-            text = Lang.t("Choose display language for XFLasher", "Pilih bahasa tampilan untuk XFLasher")
-            setTextColor(Color.parseColor("#9CA3AF"))
-            textSize = 12f
-            setPadding(0, (4 * dp).toInt(), 0, (12 * dp).toInt())
-        })
-
-        fun makeOptionRow(label: String, code: String): LinearLayout {
-            val selected = current == code
-            val row = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                background = GradientDrawable().apply {
-                    setColor(Color.parseColor(if (selected) "#1B2436" else "#181A22"))
-                    cornerRadius = 14f * dp
-                    setStroke(
-                        ((if (selected) 2f else 1f) * dp).toInt(),
-                        if (selected) Color.parseColor("#3B82F6") else Color.parseColor("#232836")
-                    )
-                }
-                setPadding((14 * dp).toInt(), (12 * dp).toInt(), (14 * dp).toInt(), (12 * dp).toInt())
-                layoutParams = LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT
-                ).apply { bottomMargin = (8 * dp).toInt() }
-            }
-            row.addView(TextView(this).apply {
-                text = label
-                setTextColor(Color.WHITE)
-                textSize = 14f
-                setTypeface(typeface, Typeface.BOLD)
-                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-            })
-            row.addView(TextView(this).apply {
-                text = if (selected) Lang.t("Active", "Aktif") else ""
-                setTextColor(Color.parseColor("#4ADE80"))
-                textSize = 12f
-                setTypeface(typeface, Typeface.BOLD)
-            })
-            return row
-        }
-
-        val rowEn = makeOptionRow("English", "en")
-        val rowId = makeOptionRow("Bahasa Indonesia", "id")
-        container.addView(rowEn)
-        container.addView(rowId)
-
-        val footer = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.END or Gravity.CENTER_VERTICAL
-            setPadding(0, (8 * dp).toInt(), 0, 0)
-        }
-        val btnClose = TextView(this).apply {
-            text = Lang.t("Cancel", "Batal")
-            setTextColor(Color.parseColor("#9CA3AF"))
-            textSize = 13f
-            setTypeface(typeface, Typeface.BOLD)
-            setPadding((14 * dp).toInt(), (10 * dp).toInt(), (14 * dp).toInt(), (10 * dp).toInt())
-        }
-        footer.addView(btnClose)
-        container.addView(footer)
-
-        val dialog = AlertDialog.Builder(this, android.R.style.Theme_Translucent_NoTitleBar)
-            .setView(container)
-            .create()
-        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
-
-        rowEn.setOnClickListener {
-            Lang.setLanguage("en")
-            dialog.dismiss()
-            recreate()
-        }
-        rowId.setOnClickListener {
-            Lang.setLanguage("id")
-            dialog.dismiss()
-            recreate()
-        }
-        btnClose.setOnClickListener { dialog.dismiss() }
-        dialog.show()
-    }
-
-    private fun setupBackupPartitionCheckboxes() {
-        val dp = resources.displayMetrics.density
-        backupPartitionContainer.removeAllViews()
-        backupPartitionChecks.clear()
-
-        for (part in FlashManager.backupPartitions) {
-            val cb = CheckBox(this).apply {
-                text = part
-                setTextColor(Color.WHITE)
-                textSize = 13f
-                isChecked = part == "boot" || part == "init_boot" || part == "vendor_boot" || part == "dtbo"
-                buttonTintList = ColorStateList.valueOf(Color.parseColor("#3B82F6"))
-                setPadding((8 * dp).toInt(), (6 * dp).toInt(), (8 * dp).toInt(), (6 * dp).toInt())
-                background = GradientDrawable().apply {
-                    setColor(Color.parseColor("#181A22"))
-                    cornerRadius = 12f * dp
-                    setStroke((1f * dp).toInt(), Color.parseColor("#232836"))
-                }
-                layoutParams = LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT
-                ).apply { bottomMargin = (6 * dp).toInt() }
-            }
-            backupPartitionChecks[part] = cb
-            backupPartitionContainer.addView(cb)
-        }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
     private fun setupBackNavigation() {
@@ -586,14 +281,14 @@ class MainActivity : AppCompatActivity() {
             override fun handleOnBackPressed() {
                 if (layoutTerminal.visibility == View.VISIBLE) {
                     if (isBusyNow) {
-                        Toast.makeText(this@MainActivity, Lang.t("Operation in progress! Please wait until finished.", "Operasi sedang berjalan! Mohon tunggu selesai."), Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this@MainActivity, getString(R.string.ui_operation_in_progress_please_wait_until_finished), Toast.LENGTH_SHORT).show()
                     } else {
                         closeTerminalToCurrentTab()
                     }
                     return
                 }
 
-                if (currentTab == 1 && (flashPartitionMenu.visibility == View.VISIBLE || flashAnyKernelMenu.visibility == View.VISIBLE)) {
+                if (currentTab == 1 && flashMenu != 0) {
                     showFlashSubMenu(0)
                     return
                 }
@@ -611,7 +306,6 @@ class MainActivity : AppCompatActivity() {
 
     private fun closeTerminalToCurrentTab() {
         layoutTerminal.visibility = View.GONE
-        scrollView.visibility = View.VISIBLE
         setBottomNavigationVisible(true)
         if (currentTab == 1) {
             showFlashSubMenu(0)
@@ -625,7 +319,7 @@ class MainActivity : AppCompatActivity() {
             val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
             startActivity(intent)
         } catch (e: Exception) {
-            Toast.makeText(this, Lang.t("Cannot open URL: ", "Tidak dapat membuka tautan: ") + url, Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.ui_cannot_open_url) + url, Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -641,18 +335,18 @@ class MainActivity : AppCompatActivity() {
             appendLine("Build   : ${Build.DISPLAY}")
             appendLine("ABI     : ${Build.SUPPORTED_ABIS.joinToString(", ")}")
             appendLine("Kernel  : ${System.getProperty("os.version")}")
-            appendLine("Root    : ${tvRootStatus.text}")
-            appendLine("Slot    : ${tvSlotStatus.text}")
-            appendLine("PartDir : ${tvPartDir.text}")
+            appendLine("Root    : ${tvRootStatus}")
+            appendLine("Slot    : ${tvSlotStatus}")
+            appendLine("PartDir : ${tvPartDir}")
             appendLine("Recovery: ${rec?.name ?: "Unknown"} (${rec?.detectedBy ?: "-"})")
             appendLine("RecPath : ${rec?.baseDir ?: "-"}/${if (rec?.isCustomRecovery == true) rec.serial + "/" else ""}")
             appendLine()
             appendLine("=== Log Output ===")
-            appendLine(tvLog.text.toString())
+            appendLine(tvLog.toString())
         }
         val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         cm.setPrimaryClip(ClipData.newPlainText("XFLasher Diagnostics", diag))
-        Toast.makeText(this, Lang.t("Diagnostics copied to clipboard!", "Diagnostik disalin ke clipboard!"), Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, getString(R.string.ui_diagnostics_copied_to_clipboard), Toast.LENGTH_SHORT).show()
     }
 
     private fun clearTempCache() {
@@ -663,16 +357,14 @@ class MainActivity : AppCompatActivity() {
         selectedImgFile = null
         selectedZipFile = null
         selectedPartitionName = ""
-        tvImgPath.text = Lang.t("No .img file selected yet", "Belum ada file .img dipilih")
-        tvZipPath.text = Lang.t("No .zip file selected yet", "Belum ada file .zip dipilih")
-        tvSelectedPartition.text = Lang.t("Target partition: (not selected)", "Partisi target: (belum dipilih)")
-        btnFlashImg.isEnabled = false
-        btnFlashZip.isEnabled = false
-        btnFlashImg.alpha = 0.5f
-        btnFlashZip.alpha = 0.5f
+        tvImgPath = getString(R.string.ui_no_img_file_selected_yet)
+        tvZipPath = getString(R.string.ui_no_zip_file_selected_yet)
+        tvSelectedPartition = getString(R.string.ui_target_partition_not_selected)
+        imageReady = false
+        zipReady = false
         Toast.makeText(
             this,
-            Lang.t("Cache cleared: $count files (${freed / 1024} KB)", "Cache dibersihkan: $count file (${freed / 1024} KB)"),
+            getString(R.string.ui_cache_cleared_files_kb, count, freed / 1024),
             Toast.LENGTH_SHORT
         ).show()
     }
@@ -696,33 +388,23 @@ class MainActivity : AppCompatActivity() {
 
     private fun fillBasicDeviceInfo() {
         val model = "${Build.MANUFACTURER} ${Build.MODEL}".trim()
-        tvHeroDevice.text = Build.MODEL
-        tvDeviceModel.text = model
-        tvAndroidApi.text = "Android ${Build.VERSION.RELEASE} / API ${Build.VERSION.SDK_INT}"
-        tvSystemVersion.text = Build.DISPLAY ?: "-"
+        tvHeroDevice = Build.MODEL
+        tvDeviceModel = model
+        tvAndroidApi = "Android ${Build.VERSION.RELEASE} / API ${Build.VERSION.SDK_INT}"
+        tvSystemVersion = Build.DISPLAY ?: "-"
         val abi = if (Build.SUPPORTED_ABIS.isNotEmpty()) Build.SUPPORTED_ABIS[0] else "-"
-        tvArch.text = abi
-        tvKernel.text = System.getProperty("os.version") ?: "-"
+        tvArch = abi
+        tvKernel = System.getProperty("os.version") ?: "-"
     }
 
     private fun switchTab(index: Int) {
         currentTab = index
-        layoutHome.visibility = if (index == 0) View.VISIBLE else View.GONE
-        layoutFlash.visibility = if (index == 1) View.VISIBLE else View.GONE
-        layoutBackup.visibility = if (index == 2) View.VISIBLE else View.GONE
-        layoutAbout.visibility = if (index == 3) View.VISIBLE else View.GONE
-        // Settings (4) is Compose: hide the legacy scroll content underneath it.
-        scrollView.visibility = if (index == 4) View.INVISIBLE else View.VISIBLE
-
-
         if (index == 1) showFlashSubMenu(0)
         if (index == 2) refreshRecoveryAndBackups()
     }
 
     private fun showFlashSubMenu(menuIndex: Int) {
-        flashHub.visibility = if (menuIndex == 0) View.VISIBLE else View.GONE
-        flashPartitionMenu.visibility = if (menuIndex == 1) View.VISIBLE else View.GONE
-        flashAnyKernelMenu.visibility = if (menuIndex == 2) View.VISIBLE else View.GONE
+        flashMenu = menuIndex
     }
 
     private fun setBottomNavigationVisible(visible: Boolean) {
@@ -732,23 +414,32 @@ class MainActivity : AppCompatActivity() {
     private fun <T : View> legacyView(id: Int): T = legacyLayout.findViewById(id)
 
     private fun refreshRecoveryAndBackups() {
-        tvRecoveryInfo.text = Lang.t("Detecting custom recovery...", "Mendeteksi custom recovery...")
-        tvRecoveryPath.text = Lang.t("Path: scanning...", "Lokasi: memindai...")
+        tvRecoveryInfo = getString(R.string.ui_detecting_custom_recovery)
+        tvRecoveryPath = getString(R.string.ui_path_scanning)
         thread {
+            if (!ShellHelper.isRootAvailable()) {
+                runOnUiThread {
+                    currentRecoveryInfo = null
+                    entries = emptyList()
+                    tvRecoveryInfo = getString(R.string.ui_no_root)
+                    tvRecoveryPath = "—"
+                }
+                return@thread
+            }
             val info = BackupManager.detectRecovery()
             val backups = BackupManager.listBackups(info)
             runOnUiThread {
                 currentRecoveryInfo = info
                 val modeLabel = if (info.isCustomRecovery) {
-                    Lang.t("Custom Recovery", "Custom Recovery")
+                    getString(R.string.ui_custom_recovery)
                 } else {
-                    Lang.t("No Custom Recovery (Standard)", "Tidak Ada Custom Recovery (Standar)")
+                    getString(R.string.ui_no_custom_recovery_standard)
                 }
-                tvRecoveryInfo.text = "${Lang.t("Mode", "Mode")}     : ${info.name}\n${Lang.t("Status", "Status")}   : $modeLabel\n${Lang.t("Detected", "Terdeteksi")} : ${info.detectedBy}"
-                tvRecoveryPath.text = if (info.isCustomRecovery) {
-                    "${Lang.t("Path", "Lokasi")}     : ${info.baseDir}/${info.serial}/"
+                tvRecoveryInfo = "${getString(R.string.ui_mode)}     : ${info.name}\n${getString(R.string.ui_status)}   : $modeLabel\n${getString(R.string.ui_detected_detail)} : ${info.detectedBy}"
+                tvRecoveryPath = if (info.isCustomRecovery) {
+                    "${getString(R.string.ui_path_detail)}     : ${info.baseDir}/${info.serial}/"
                 } else {
-                    "${Lang.t("Path", "Lokasi")}     : ${info.baseDir}/"
+                    "${getString(R.string.ui_path_detail)}     : ${info.baseDir}/"
                 }
                 renderBackupList(backups)
             }
@@ -756,116 +447,115 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun renderBackupList(backups: List<BackupEntry>) {
-        val dp = resources.displayMetrics.density
-        backupListContainer.removeAllViews()
+        entries = backups
+    }
 
-        if (backups.isEmpty()) {
-            backupListContainer.addView(TextView(this).apply {
-                text = Lang.t("No backups found yet.", "Belum ada backup ditemukan.")
-                setTextColor(Color.parseColor("#9CA3AF"))
-                textSize = 12f
-                setPadding(0, (6 * dp).toInt(), 0, (6 * dp).toInt())
-            })
-            return
-        }
-
-        for (b in backups) {
-            val card = MaterialCardView(this).apply {
-                radius = 16f * dp
-                cardElevation = 0f
-                strokeWidth = (1f * dp).toInt()
-                strokeColor = Color.parseColor("#232836")
-                setCardBackgroundColor(Color.parseColor("#181A22"))
-                layoutParams = LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT
-                ).apply { bottomMargin = (8 * dp).toInt() }
-            }
-
-            val col = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                setPadding((12 * dp).toInt(), (12 * dp).toInt(), (12 * dp).toInt(), (12 * dp).toInt())
-            }
-
-            col.addView(TextView(this).apply {
-                text = b.folderName
-                setTextColor(Color.WHITE)
-                textSize = 14f
-                setTypeface(typeface, Typeface.BOLD)
-            })
-
-            col.addView(TextView(this).apply {
-                val partsText = b.partitions.joinToString(", ").ifEmpty { Lang.t("none", "tidak ada") }
-                text = "${Lang.t("Type", "Tipe")}: ${b.recoveryType} | ${Lang.t("Partitions", "Partisi")}: $partsText"
-                setTextColor(Color.parseColor("#93C5FD"))
-                textSize = 11.5f
-                setPadding(0, (4 * dp).toInt(), 0, (2 * dp).toInt())
-            })
-
-            col.addView(TextView(this).apply {
-                text = b.fullPath
-                setTextColor(Color.parseColor("#8E8E93"))
-                textSize = 10.5f
-                typeface = Typeface.MONOSPACE
-            })
-
-            val btnRow = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                setPadding(0, (10 * dp).toInt(), 0, 0)
-            }
-
-            val btnRestore = TextView(this).apply {
-                text = Lang.t("Restore", "Pulihkan")
-                setTextColor(Color.WHITE)
-                textSize = 12f
-                setTypeface(typeface, Typeface.BOLD)
-                gravity = Gravity.CENTER
-                background = GradientDrawable().apply {
-                    setColor(Color.parseColor("#16A34A"))
-                    cornerRadius = 10f * dp
+    @Composable
+    private fun MainPage() {
+        val colors = MaterialTheme.colorScheme
+        val scroll = androidx.compose.runtime.key(currentTab, flashMenu) { rememberScrollState() }
+        Column(Modifier.fillMaxSize().verticalScroll(scroll).navigationBarsPadding()
+            .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 112.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.fillMaxWidth().background(colors.surface.copy(alpha = 0.89f), RoundedCornerShape(14.dp))
+                .padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(when (currentTab) {
+                    0 -> "XFLasher · $tvHeroDevice"
+                    1 -> getString(R.string.ui_flash_center)
+                    2 -> getString(R.string.ui_backup_center)
+                    else -> getString(R.string.ui_about_xflasher)
+                }, style = MaterialTheme.typography.titleLarge, color = colors.onSurface)
+                when (currentTab) {
+                    0 -> {
+                        SettingRow(getString(R.string.root_status_label), tvRootStatus)
+                        SettingRow(getString(R.string.slot_bootloader_label), tvSlotStatus)
+                        SettingRow(getString(R.string.android_api_label), tvAndroidApi)
+                        SettingRow(getString(R.string.device_model_label), tvDeviceModel)
+                        SettingRow(getString(R.string.system_version_label), tvSystemVersion)
+                        SettingRow(getString(R.string.ui_system_architecture), tvArch)
+                        SettingRow(getString(R.string.kernel_version_label), tvKernel)
+                        SettingRow(getString(R.string.partition_dir_label), tvPartDir)
+                        AppButton(getString(R.string.ui_refresh_device_status), ::checkDeviceAndRoot)
+                    }
+                    1 -> when (flashMenu) {
+                        0 -> {
+                            Text(getString(R.string.ui_choose_the_type_of_file_you_want))
+                            Text(getString(R.string.ui_flash_partition_img), color = colors.primary)
+                            Text(getString(R.string.ui_flash_raw_image_files_to_boot_init))
+                            AppButton(getString(R.string.ui_open_partition_flash_menu), { showFlashSubMenu(1) })
+                            Text(getString(R.string.flash_anykernel_title), color = colors.primary)
+                            Text(getString(R.string.ui_flash_anykernel3_packages_zip_automatically_via_update))
+                            AppButton(getString(R.string.ui_open_anykernel_flash_menu), { showFlashSubMenu(2) })
+                        }
+                        else -> {
+                            val img = flashMenu == 1
+                            Text(if (img) getString(R.string.ui_mode_flash_partition_img) else getString(R.string.mode_flash_anykernel))
+                            Text(if (img) tvImgPath else tvZipPath)
+                            Text(if (img) tvSelectedPartition else getString(R.string.ui_target_partition_automatic_by_anykernel3))
+                            AppButton(if (img) getString(R.string.ui_xflash_select_img_file) else getString(R.string.ui_xflash_select_zip_file), {
+                                if (img) pickImgLauncher.launch("*/*") else pickZipLauncher.launch("*/*")
+                            })
+                            AppButton(if (img) getString(R.string.ui_start_flash_img) else getString(R.string.ui_start_flash_anykernel), {
+                                if (img) confirmRiskAndFlashImage() else confirmRiskAndFlashAnyKernel()
+                            }, enabled = if (img) imageReady else zipReady)
+                            AppButton(getString(R.string.back), { showFlashSubMenu(0) })
+                        }
+                    }
+                    2 -> {
+                        SettingRow(getString(R.string.ui_detected_custom_recovery), "$tvRecoveryInfo\n$tvRecoveryPath")
+                        AppButton(getString(R.string.ui_re_detect_recovery_refresh_backups), ::refreshRecoveryAndBackups)
+                        Text(getString(R.string.ui_create_recovery_compatible_backup), color = colors.primary)
+                        Text(getString(R.string.ui_saved_in_native_emmc_win_format_with))
+                        FlashManager.backupPartitions.forEach { part ->
+                            val checked = backupPartitionChecks[part] == true
+                            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(checked,
+                                role = androidx.compose.ui.semantics.Role.Checkbox,
+                                onValueChange = { backupPartitionChecks[part] = it }),
+                                verticalAlignment = Alignment.CenterVertically) {
+                                androidx.compose.material3.Checkbox(checked, null)
+                                Text(part, Modifier.padding(start = 12.dp))
+                            }
+                        }
+                        AppButton(getString(R.string.ui_create_backup_now), ::confirmCreateRecoveryBackup)
+                        Text(getString(R.string.ui_existing_recovery_backups), color = colors.primary)
+                        if (entries.isEmpty()) Text(getString(R.string.ui_no_backups_found_yet))
+                        entries.forEach { b ->
+                            SettingRow(b.folderName, "${b.recoveryType} · ${b.partitions.joinToString()}\n${b.fullPath}")
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                AppButton(getString(R.string.ui_restore), { confirmRestoreBackup(b) }, Modifier.weight(1f))
+                                AppButton(getString(R.string.ui_delete), { confirmDeleteBackup(b) }, Modifier.weight(1f))
+                            }
+                        }
+                    }
+                    else -> {
+                        Text(getString(R.string.ui_a_tool_for_flashing_raw_img_partitions))
+                        SettingRow(getString(R.string.ui_refresh_diagnostics), getString(R.string.ui_update_root_status_slot_and_partition_list), onClick = ::checkDeviceAndRoot)
+                        SettingRow(getString(R.string.ui_flash_center), getString(R.string.ui_open_main_flash_menu), onClick = { switchTab(1) })
+                        SettingRow(getString(R.string.settings_title), getString(R.string.settings_sub), onClick = { switchTab(4) })
+                        Text(getString(R.string.developer_section), color = colors.primary)
+                        SettingRow("sennamyb", getString(R.string.author_role), onClick = { openUrl("https://t.me/sennamyb") })
+                        Text(getString(R.string.contact_section), color = colors.primary)
+                        SettingRow("Telegram", "@sennamyb", onClick = { openUrl("https://t.me/sennamyb") })
+                        SettingRow("GitHub", "sennamyb", onClick = { openUrl("https://github.com/sennamyb") })
+                        AppButton(getString(R.string.export_diagnostics), ::exportDiagnosticsToClipboard)
+                        Text(getString(R.string.log_output_label), color = colors.primary)
+                        Text(tvLog, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
+                        AppButton(getString(R.string.clear_log), { tvLog = getString(R.string.ready_log) })
+                    }
                 }
-                setPadding(0, (8 * dp).toInt(), 0, (8 * dp).toInt())
-                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
-                    marginEnd = (6 * dp).toInt()
-                }
-                setOnClickListener { confirmRestoreBackup(b) }
             }
-
-            val btnDelete = TextView(this).apply {
-                text = Lang.t("Delete", "Hapus")
-                setTextColor(Color.parseColor("#FCA5A5"))
-                textSize = 12f
-                setTypeface(typeface, Typeface.BOLD)
-                gravity = Gravity.CENTER
-                background = GradientDrawable().apply {
-                    setColor(Color.parseColor("#3B1D1D"))
-                    cornerRadius = 10f * dp
-                    setStroke((1f * dp).toInt(), Color.parseColor("#7F1D1D"))
-                }
-                setPadding(0, (8 * dp).toInt(), 0, (8 * dp).toInt())
-                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
-                    marginStart = (6 * dp).toInt()
-                }
-                setOnClickListener { confirmDeleteBackup(b) }
-            }
-
-            btnRow.addView(btnRestore)
-            btnRow.addView(btnDelete)
-            col.addView(btnRow)
-            card.addView(col)
-            backupListContainer.addView(card)
         }
     }
 
     private fun confirmCreateRecoveryBackup() {
         val info = currentRecoveryInfo
         if (info == null) {
-            Toast.makeText(this, Lang.t("Recovery info not ready yet. Refresh first.", "Info recovery belum siap. Segarkan dulu."), Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.ui_recovery_info_not_ready_yet_refresh_first), Toast.LENGTH_SHORT).show()
             return
         }
-        val selected = FlashManager.backupPartitions.filter { backupPartitionChecks[it]?.isChecked == true }
+        val selected = FlashManager.backupPartitions.filter { backupPartitionChecks[it] == true }
         if (selected.isEmpty()) {
-            Toast.makeText(this, Lang.t("Select at least one partition to backup.", "Pilih setidaknya satu partisi untuk di-backup."), Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.ui_select_at_least_one_partition_to_backup), Toast.LENGTH_SHORT).show()
             return
         }
         showStyledCreateBackupDialog(info, selected)
@@ -892,14 +582,14 @@ class MainActivity : AppCompatActivity() {
             gravity = Gravity.CENTER_VERTICAL
         }
         val tvTitle = TextView(this).apply {
-            text = Lang.t("Create Backup", "Buat Backup")
+            text = getString(R.string.ui_create_backup)
             setTextColor(Color.WHITE)
             textSize = 18f
             setTypeface(typeface, Typeface.BOLD)
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         }
         val tvBadge = TextView(this).apply {
-            text = if (isCustom) info.name else Lang.t("Standard", "Standar")
+            text = if (isCustom) info.name else getString(R.string.ui_standard)
             setTextColor(Color.parseColor("#93C5FD"))
             textSize = 11f
             setTypeface(typeface, Typeface.BOLD)
@@ -915,9 +605,9 @@ class MainActivity : AppCompatActivity() {
 
         val tvLevel = TextView(this).apply {
             text = if (isCustom) {
-                Lang.t("Mode: ${info.name} Recovery Backup", "Mode: Backup Recovery ${info.name}")
+                getString(R.string.ui_mode_recovery_backup, info.name)
             } else {
-                Lang.t("Mode: Standard Backup (No Custom Recovery)", "Mode: Backup Standar (Tanpa Custom Recovery)")
+                getString(R.string.ui_mode_standard_backup_no_custom_recovery)
             }
             setTextColor(levelColor)
             textSize = 13f
@@ -947,7 +637,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         val tvFileInfo = TextView(this).apply {
-            text = "${Lang.t("Target", "Target")} : $targetPath\n${Lang.t("Parts", "Partisi")}  : ${selected.joinToString(", ")}\n${Lang.t("Format", "Format")} : $formatDesc"
+            text = "${getString(R.string.ui_target)} : $targetPath\n${getString(R.string.ui_parts)}  : ${selected.joinToString(", ")}\n${getString(R.string.ui_format)} : $formatDesc"
             setTextColor(Color.parseColor("#D1D5DB"))
             textSize = 12f
             setTypeface(Typeface.MONOSPACE)
@@ -966,15 +656,9 @@ class MainActivity : AppCompatActivity() {
 
         val tvNote = TextView(this).apply {
             text = if (isCustom) {
-                Lang.t(
-                    "Note:\nBackup will be saved in recovery format so it is directly detected in the ${info.name} Restore menu.",
-                    "Catatan:\nBackup akan disimpan dalam format recovery sehingga langsung terdeteksi di menu Restore ${info.name}."
-                )
+                getString(R.string.ui_note_nbackup_will_be_saved_in_recovery, info.name)
             } else {
-                Lang.t(
-                    "Note:\nNo custom recovery detected. Backup will be saved as raw .img files in /sdcard/XFLasher_Backups/. Moving the backup to external storage (SD Card / OTG / PC) is recommended so it can still be restored if the device bootloops or hardbricks.",
-                    "Catatan:\nCustom recovery tidak terdeteksi. Backup akan disimpan sebagai file .img biasa di /sdcard/XFLasher_Backups/. Disarankan memindahkan hasil backup ke penyimpanan eksternal (SD Card / OTG / PC) agar tetap bisa di-restore jika HP bootloop atau hardbrick."
-                )
+                getString(R.string.ui_note_nno_custom_recovery_detected_backup_will)
             }
             setTextColor(if (isCustom) Color.parseColor("#9CA3AF") else Color.parseColor("#FCD34D"))
             textSize = 12f
@@ -1002,7 +686,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         val btnBack = TextView(this).apply {
-            text = Lang.t("Cancel", "Batal")
+            text = getString(R.string.ui_cancel)
             setTextColor(Color.parseColor("#E5E7EB"))
             textSize = 13f
             setTypeface(typeface, Typeface.BOLD)
@@ -1019,7 +703,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         val btnConfirm = TextView(this).apply {
-            text = Lang.t("Start Backup", "Mulai Backup")
+            text = getString(R.string.ui_start_backup)
             setTextColor(Color.WHITE)
             textSize = 13f
             setTypeface(typeface, Typeface.BOLD)
@@ -1064,25 +748,14 @@ class MainActivity : AppCompatActivity() {
         }
 
         container.addView(TextView(this).apply {
-            text = Lang.t("Move Backup to External Storage", "Pindahkan Backup ke Penyimpanan Eksternal")
+            text = getString(R.string.ui_move_backup_to_external_storage)
             setTextColor(Color.parseColor("#FCD34D"))
             textSize = 18f
             setTypeface(typeface, Typeface.BOLD)
         })
 
         container.addView(TextView(this).apply {
-            text = Lang.t(
-                "No custom recovery was detected on this device.\n\n" +
-                        "Your backup is currently stored on internal storage:\n" +
-                        "${info.baseDir}/\n\n" +
-                        "If the device bootloops or hardbricks, you cannot access Android or a custom recovery to restore from internal storage.\n\n" +
-                        "Copy the backup folder to an SD Card, OTG flash drive, PC, or a second device so it can be restored via fastboot / SP Flash Tool / second device running XFLasher.",
-                "Custom recovery tidak terdeteksi pada perangkat ini.\n\n" +
-                        "Backup kamu saat ini tersimpan di penyimpanan internal:\n" +
-                        "${info.baseDir}/\n\n" +
-                        "Jika perangkat bootloop atau hardbrick, kamu tidak bisa masuk ke Android maupun custom recovery untuk me-restore dari penyimpanan internal.\n\n" +
-                        "Salin folder backup ke SD Card, flashdisk OTG, PC, atau perangkat kedua agar tetap bisa di-restore lewat fastboot / SP Flash Tool / XFLasher di perangkat lain."
-            )
+            text = getString(R.string.ui_no_custom_recovery_was_detected_on_this, info.baseDir)
             setTextColor(Color.parseColor("#D1D5DB"))
             textSize = 12.5f
             setLineSpacing(2f * dp, 1f)
@@ -1099,7 +772,7 @@ class MainActivity : AppCompatActivity() {
         })
 
         val btnOk = TextView(this).apply {
-            text = Lang.t("I Understand", "Saya Mengerti")
+            text = getString(R.string.ui_i_understand)
             setTextColor(Color.WHITE)
             textSize = 13f
             setTypeface(typeface, Typeface.BOLD)
@@ -1130,7 +803,6 @@ class MainActivity : AppCompatActivity() {
         val fontSp = prefs.getInt("terminal_font_size", 11)
 
         isBusyNow = true
-        scrollView.visibility = View.GONE
         setBottomNavigationVisible(false)
         layoutTerminal.visibility = View.VISIBLE
 
@@ -1138,20 +810,20 @@ class MainActivity : AppCompatActivity() {
         tvCuteAnim.setTextSize(TypedValue.COMPLEX_UNIT_SP, (fontSp + 1).toFloat())
 
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        tvTerminalTargetBadge.text = Lang.t("BACKUP", "BACKUP")
+        tvTerminalTargetBadge.text = getString(R.string.ui_backup)
         tvTerminalTargetBadge.setBackgroundColor(Color.parseColor("#12231A"))
         tvTerminalTargetBadge.setTextColor(Color.parseColor("#4ADE80"))
         cardTerminalAnim.setCardBackgroundColor(Color.parseColor("#0F172A"))
         cardTerminalAnim.strokeColor = Color.parseColor("#1E3A8A")
         tvCuteMascot.setTextColor(Color.parseColor("#38BDF8"))
-        tvCuteMascot.text = Lang.t("[|] BACKUP RUNNING", "[|] BACKUP BERJALAN")
-        tvCuteAnim.text = Lang.t("Creating backup...", "Membuat backup...")
+        tvCuteMascot.text = getString(R.string.ui_backup_running)
+        tvCuteAnim.text = getString(R.string.ui_creating_backup)
         pbTerminal.indeterminateTintList = ColorStateList.valueOf(Color.parseColor("#38BDF8"))
         pbTerminal.visibility = View.VISIBLE
         tvTerminalLog.text = ""
         btnTerminalDone.isEnabled = false
         btnTerminalDone.alpha = 0.7f
-        btnTerminalDone.text = Lang.t("Backup in progress, please wait...", "Backup sedang berjalan, mohon tunggu...")
+        btnTerminalDone.text = getString(R.string.ui_backup_in_progress_please_wait)
         btnTerminalDone.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#1E293B"))
         btnTerminalReboot.visibility = View.GONE
 
@@ -1161,7 +833,7 @@ class MainActivity : AppCompatActivity() {
             var idx = 0
             override fun run() {
                 if (!isRunning.get()) return
-                tvCuteMascot.text = "${spinners[idx % spinners.size]} " + Lang.t("BACKUP RUNNING", "BACKUP BERJALAN")
+                tvCuteMascot.text = "${spinners[idx % spinners.size]} " + getString(R.string.ui_backup_running_detail)
                 idx++
                 mainHandler.postDelayed(this, 160)
             }
@@ -1188,17 +860,17 @@ class MainActivity : AppCompatActivity() {
                 if (exitCode == 0) {
                     cardTerminalAnim.setCardBackgroundColor(Color.parseColor("#06281E"))
                     cardTerminalAnim.strokeColor = Color.parseColor("#10B981")
-                    tvCuteMascot.text = Lang.t("[OK] BACKUP COMPLETE", "[OK] BACKUP SELESAI")
-                    tvCuteAnim.text = Lang.t("Backup saved successfully.", "Backup berhasil disimpan.")
+                    tvCuteMascot.text = getString(R.string.ui_ok_backup_complete)
+                    tvCuteAnim.text = getString(R.string.ui_backup_saved_successfully)
                     tvCuteMascot.setTextColor(Color.parseColor("#34D399"))
                 } else {
                     cardTerminalAnim.setCardBackgroundColor(Color.parseColor("#2A1215"))
                     cardTerminalAnim.strokeColor = Color.parseColor("#EF4444")
-                    tvCuteMascot.text = Lang.t("[WARN] BACKUP PARTIAL/FAILED", "[PERINGATAN] BACKUP SEBAGIAN/GAGAL")
-                    tvCuteAnim.text = Lang.t("Backup finished with code $exitCode. Check log.", "Backup selesai dengan kode $exitCode. Cek log.")
+                    tvCuteMascot.text = getString(R.string.ui_warn_backup_partial_failed)
+                    tvCuteAnim.text = getString(R.string.ui_backup_finished_with_code_check_log, exitCode)
                     tvCuteMascot.setTextColor(Color.parseColor("#F87171"))
                 }
-                btnTerminalDone.text = Lang.t("Back to Backup Center", "Kembali ke Pusat Backup")
+                btnTerminalDone.text = getString(R.string.ui_back_to_backup_center)
                 btnTerminalDone.isEnabled = true
                 btnTerminalDone.alpha = 1f
 
@@ -1211,21 +883,12 @@ class MainActivity : AppCompatActivity() {
 
     private fun confirmRestoreBackup(backup: BackupEntry) {
         AlertDialog.Builder(this)
-            .setTitle(Lang.t("Restore Backup", "Pulihkan Backup"))
+            .setTitle(getString(R.string.ui_restore_backup))
             .setMessage(
-                Lang.t(
-                    "Folder    : ${backup.folderName}\n" +
-                            "Partitions: ${backup.partitions.joinToString(", ")}\n\n" +
-                            "This will overwrite those partitions.\n" +
-                            "Make sure the backup matches your current ROM/slot.",
-                    "Folder    : ${backup.folderName}\n" +
-                            "Partisi   : ${backup.partitions.joinToString(", ")}\n\n" +
-                            "Tindakan ini akan menimpa partisi tersebut.\n" +
-                            "Pastikan backup sesuai dengan ROM/slot saat ini."
-                )
+                getString(R.string.ui_folder_npartitions_n_nthis_will_overwrite_those, backup.folderName, backup.partitions.joinToString(", "))
             )
-            .setPositiveButton(Lang.t("Restore Now", "Pulihkan Sekarang")) { _, _ -> runRestoreTerminal(backup) }
-            .setNegativeButton(Lang.t("Cancel", "Batal"), null)
+            .setPositiveButton(getString(R.string.ui_restore_now)) { _, _ -> runRestoreTerminal(backup) }
+            .setNegativeButton(getString(R.string.ui_cancel), null)
             .show()
     }
 
@@ -1234,7 +897,6 @@ class MainActivity : AppCompatActivity() {
         val fontSp = prefs.getInt("terminal_font_size", 11)
 
         isBusyNow = true
-        scrollView.visibility = View.GONE
         setBottomNavigationVisible(false)
         layoutTerminal.visibility = View.VISIBLE
 
@@ -1242,20 +904,20 @@ class MainActivity : AppCompatActivity() {
         tvCuteAnim.setTextSize(TypedValue.COMPLEX_UNIT_SP, (fontSp + 1).toFloat())
 
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        tvTerminalTargetBadge.text = Lang.t("RESTORE", "PULIHKAN")
+        tvTerminalTargetBadge.text = getString(R.string.ui_restore_detail)
         tvTerminalTargetBadge.setBackgroundColor(Color.parseColor("#2A1215"))
         tvTerminalTargetBadge.setTextColor(Color.parseColor("#FCA5A5"))
         cardTerminalAnim.setCardBackgroundColor(Color.parseColor("#0F172A"))
         cardTerminalAnim.strokeColor = Color.parseColor("#1E3A8A")
         tvCuteMascot.setTextColor(Color.parseColor("#38BDF8"))
-        tvCuteMascot.text = Lang.t("[|] RESTORE RUNNING", "[|] RESTORE BERJALAN")
-        tvCuteAnim.text = Lang.t("Restoring partitions from backup...", "Memulihkan partisi dari backup...")
+        tvCuteMascot.text = getString(R.string.ui_restore_running)
+        tvCuteAnim.text = getString(R.string.ui_restoring_partitions_from_backup)
         pbTerminal.indeterminateTintList = ColorStateList.valueOf(Color.parseColor("#38BDF8"))
         pbTerminal.visibility = View.VISIBLE
         tvTerminalLog.text = ""
         btnTerminalDone.isEnabled = false
         btnTerminalDone.alpha = 0.7f
-        btnTerminalDone.text = Lang.t("Restore in progress, please wait...", "Restore sedang berjalan, mohon tunggu...")
+        btnTerminalDone.text = getString(R.string.ui_restore_in_progress_please_wait)
         btnTerminalDone.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#1E293B"))
         btnTerminalReboot.visibility = View.GONE
 
@@ -1265,7 +927,7 @@ class MainActivity : AppCompatActivity() {
             var idx = 0
             override fun run() {
                 if (!isRunning.get()) return
-                tvCuteMascot.text = "${spinners[idx % spinners.size]} " + Lang.t("RESTORE RUNNING", "RESTORE BERJALAN")
+                tvCuteMascot.text = "${spinners[idx % spinners.size]} " + getString(R.string.ui_restore_running_detail)
                 idx++
                 mainHandler.postDelayed(this, 160)
             }
@@ -1292,22 +954,22 @@ class MainActivity : AppCompatActivity() {
                 if (exitCode == 0) {
                     cardTerminalAnim.setCardBackgroundColor(Color.parseColor("#06281E"))
                     cardTerminalAnim.strokeColor = Color.parseColor("#10B981")
-                    tvCuteMascot.text = Lang.t("[OK] RESTORE COMPLETE", "[OK] RESTORE SELESAI")
-                    tvCuteAnim.text = Lang.t("Restore finished successfully.", "Restore berhasil diselesaikan.")
+                    tvCuteMascot.text = getString(R.string.ui_ok_restore_complete)
+                    tvCuteAnim.text = getString(R.string.ui_restore_finished_successfully)
                     tvCuteMascot.setTextColor(Color.parseColor("#34D399"))
                 } else {
                     cardTerminalAnim.setCardBackgroundColor(Color.parseColor("#2A1215"))
                     cardTerminalAnim.strokeColor = Color.parseColor("#EF4444")
-                    tvCuteMascot.text = Lang.t("[FAIL] RESTORE ERROR", "[GAGAL] ERROR RESTORE")
-                    tvCuteAnim.text = Lang.t("Restore finished with code $exitCode.", "Restore selesai dengan kode $exitCode.")
+                    tvCuteMascot.text = getString(R.string.ui_fail_restore_error)
+                    tvCuteAnim.text = getString(R.string.ui_restore_finished_with_code, exitCode)
                     tvCuteMascot.setTextColor(Color.parseColor("#F87171"))
                 }
-                btnTerminalDone.text = Lang.t("Back to Backup Center", "Kembali ke Pusat Backup")
+                btnTerminalDone.text = getString(R.string.ui_back_to_backup_center)
                 btnTerminalDone.isEnabled = true
                 btnTerminalDone.alpha = 1f
                 btnTerminalReboot.visibility = View.VISIBLE
                 btnTerminalReboot.isEnabled = true
-                btnTerminalReboot.text = Lang.t("Reboot Device", "Reboot Perangkat")
+                btnTerminalReboot.text = getString(R.string.reboot_device)
                 btnTerminalReboot.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#16A34A"))
             }
         }
@@ -1315,24 +977,32 @@ class MainActivity : AppCompatActivity() {
 
     private fun confirmDeleteBackup(backup: BackupEntry) {
         AlertDialog.Builder(this)
-            .setTitle(Lang.t("Delete Backup", "Hapus Backup"))
-            .setMessage(Lang.t("Delete backup folder '${backup.folderName}' permanently?", "Hapus folder backup '${backup.folderName}' secara permanen?"))
-            .setPositiveButton(Lang.t("Delete", "Hapus")) { _, _ ->
+            .setTitle(getString(R.string.ui_delete_backup))
+            .setMessage(getString(R.string.ui_delete_backup_folder_permanently, backup.folderName))
+            .setPositiveButton(getString(R.string.ui_delete)) { _, _ ->
                 thread {
                     BackupManager.deleteBackupFolder(backup)
                     runOnUiThread {
-                        Toast.makeText(this, Lang.t("Backup deleted.", "Backup dihapus."), Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this, getString(R.string.ui_backup_deleted), Toast.LENGTH_SHORT).show()
                         refreshRecoveryAndBackups()
                     }
                 }
             }
-            .setNegativeButton(Lang.t("Cancel", "Batal"), null)
+            .setNegativeButton(getString(R.string.ui_cancel), null)
             .show()
     }
 
     private fun checkDeviceAndRoot() {
         thread {
             val rooted = ShellHelper.isRootAvailable()
+            if (!rooted) {
+                runOnUiThread {
+                    tvRootStatus = getString(R.string.ui_no_root)
+                    tvSlotStatus = "—"
+                    tvPartDir = "—"
+                }
+                return@thread
+            }
             val slot = ShellHelper.getSlotSuffix()
             val partDir = ShellHelper.getPartitionDir()
             val abi = if (Build.SUPPORTED_ABIS.isNotEmpty()) Build.SUPPORTED_ABIS[0] else "-"
@@ -1345,7 +1015,7 @@ class MainActivity : AppCompatActivity() {
                 val line = out.lines().firstOrNull { it.trim().isNotEmpty() }?.trim() ?: "Root OK"
                 if (line.contains("KernelSU", ignoreCase = true)) line else "$line (Root OK)"
             } else {
-                Lang.t("No Root", "Tidak ada Root")
+                getString(R.string.ui_no_root)
             }
 
             val bootType = when {
@@ -1355,10 +1025,10 @@ class MainActivity : AppCompatActivity() {
             }
 
             runOnUiThread {
-                tvRootStatus.text = rootVer
-                tvSlotStatus.text = if (slot.isNotEmpty()) "Slot ${slot.uppercase()} ($bootType)\n$abi" else "Non-A/B ($bootType)\n$abi"
-                tvPartDir.text = partDir
-                appendLog(Lang.t("Status", "Status") + ": root=$rooted, slot=${slot.ifEmpty { "Non-A/B" }}, dir=$partDir")
+                tvRootStatus = rootVer
+                tvSlotStatus = if (slot.isNotEmpty()) "Slot ${slot.uppercase()} ($bootType)\n$abi" else "Non-A/B ($bootType)\n$abi"
+                tvPartDir = partDir
+                appendLog(getString(R.string.ui_status) + ": root=$rooted, slot=${slot.ifEmpty { "Non-A/B" }}, dir=$partDir")
             }
         }
     }
@@ -1380,17 +1050,14 @@ class MainActivity : AppCompatActivity() {
                 }
 
                 container.addView(TextView(this).apply {
-                    text = Lang.t("Select Target Partition", "Pilih Partisi Target")
+                    text = getString(R.string.ui_select_target_partition)
                     setTextColor(Color.WHITE)
                     textSize = 19f
                     setTypeface(typeface, Typeface.BOLD)
                 })
 
                 container.addView(TextView(this).apply {
-                    text = Lang.t(
-                        "File: ${imgFile.name} (${imgFile.length() / 1024} KB)\nColor indicator shows partition risk level.",
-                        "File: ${imgFile.name} (${imgFile.length() / 1024} KB)\nWarna indikator menunjukkan tingkat risiko partisi."
-                    )
+                    text = getString(R.string.ui_file_kb_ncolor_indicator_shows_partition_risk, imgFile.name, imgFile.length() / 1024)
                     setTextColor(Color.parseColor("#9CA3AF"))
                     textSize = 12f
                     setPadding(0, (4 * dp).toInt(), 0, (12 * dp).toInt())
@@ -1400,9 +1067,9 @@ class MainActivity : AppCompatActivity() {
                     orientation = LinearLayout.HORIZONTAL
                     setPadding(0, 0, 0, (10 * dp).toInt())
                 }
-                legendRow.addView(makeLegendChip(Lang.t("Safe/Low", "Aman/Rendah"), "#22C55E", dp))
-                legendRow.addView(makeLegendChip(Lang.t("Medium", "Sedang"), "#F59E0B", dp))
-                legendRow.addView(makeLegendChip(Lang.t("High/Critical", "Tinggi/Kritis"), "#EF4444", dp))
+                legendRow.addView(makeLegendChip(getString(R.string.ui_safe_low), "#22C55E", dp))
+                legendRow.addView(makeLegendChip(getString(R.string.ui_medium), "#F59E0B", dp))
+                legendRow.addView(makeLegendChip(getString(R.string.ui_high_critical), "#EF4444", dp))
                 container.addView(legendRow)
 
                 val scroll = ScrollView(this).apply {
@@ -1486,7 +1153,7 @@ class MainActivity : AppCompatActivity() {
                     })
 
                     val tvDetail = TextView(this).apply {
-                        val statusText = if (item.detected) Lang.t("Detected", "Terdeteksi") else Lang.t("Not found", "Tidak ditemukan")
+                        val statusText = if (item.detected) getString(R.string.ui_detected_detail) else getString(R.string.ui_not_found_detail)
                         val statusColor = if (item.detected) "#4ADE80" else "#6B7280"
                         text = "Target: ${item.name}  |  <font color='$statusColor'>$statusText</font>"
                         textSize = 11.5f
@@ -1498,10 +1165,7 @@ class MainActivity : AppCompatActivity() {
                     textCol.addView(tvDetail)
 
                     textCol.addView(TextView(this).apply {
-                        text = Lang.t(
-                            "Risk: ${risk.level} (Hardbrick ${risk.hardbrickPercent}%)",
-                            "Risiko: ${risk.level} (Hardbrick ${risk.hardbrickPercent}%)"
-                        )
+                        text = getString(R.string.ui_risk_hardbrick, risk.level, risk.hardbrickPercent)
                         setTextColor(Color.parseColor(riskColorHex))
                         textSize = 10.5f
                         setPadding(0, (2 * dp).toInt(), 0, 0)
@@ -1538,7 +1202,7 @@ class MainActivity : AppCompatActivity() {
                 }
 
                 val btnManual = TextView(this).apply {
-                    text = Lang.t("Manual", "Manual")
+                    text = getString(R.string.ui_manual)
                     setTextColor(Color.parseColor("#93C5FD"))
                     textSize = 13f
                     setTypeface(typeface, Typeface.BOLD)
@@ -1551,7 +1215,7 @@ class MainActivity : AppCompatActivity() {
                 })
 
                 val btnCancel = TextView(this).apply {
-                    text = Lang.t("Cancel", "Batal")
+                    text = getString(R.string.ui_cancel)
                     setTextColor(Color.parseColor("#9CA3AF"))
                     textSize = 13f
                     setTypeface(typeface, Typeface.BOLD)
@@ -1560,7 +1224,7 @@ class MainActivity : AppCompatActivity() {
                 footer.addView(btnCancel)
 
                 val btnPick = TextView(this).apply {
-                    text = Lang.t("Select Partition", "Pilih Partisi")
+                    text = getString(R.string.ui_select_partition)
                     setTextColor(Color.WHITE)
                     textSize = 13f
                     setTypeface(typeface, Typeface.BOLD)
@@ -1588,13 +1252,9 @@ class MainActivity : AppCompatActivity() {
                     val chosen = items[chosenIndex]
                     selectedPartitionName = chosen.name
                     val r = FlashManager.getRiskInfo(chosen.name)
-                    tvSelectedPartition.text = Lang.t(
-                        "Target partition: ${chosen.name}\nRisk level: ${r.level}",
-                        "Partisi target: ${chosen.name}\nTingkat risiko: ${r.level}"
-                    )
-                    btnFlashImg.isEnabled = true
-                    btnFlashImg.alpha = 1f
-                    appendLog(Lang.t("Target partition selected: ${chosen.name} (${r.level})", "Partisi target dipilih: ${chosen.name} (${r.level})"))
+                    tvSelectedPartition = getString(R.string.ui_target_partition_nrisk_level, chosen.name, r.level)
+                    imageReady = true
+                    appendLog(getString(R.string.ui_target_partition_selected, chosen.name, r.level))
                     dialog.dismiss()
                 }
 
@@ -1625,14 +1285,14 @@ class MainActivity : AppCompatActivity() {
         }
 
         container.addView(TextView(this).apply {
-            text = Lang.t("Manual Partition Name", "Nama Partisi Manual")
+            text = getString(R.string.ui_manual_partition_name)
             setTextColor(Color.WHITE)
             textSize = 18f
             setTypeface(typeface, Typeface.BOLD)
         })
 
         val editText = EditText(this).apply {
-            hint = Lang.t("e.g. boot / vendor_boot / lk", "contoh: boot / vendor_boot / lk")
+            hint = getString(R.string.ui_e_g_boot_vendor_boot_lk)
             setText("boot")
             setTextColor(Color.WHITE)
             setHintTextColor(Color.parseColor("#6B7280"))
@@ -1654,14 +1314,14 @@ class MainActivity : AppCompatActivity() {
             setPadding(0, (14 * dp).toInt(), 0, 0)
         }
         val btnCancel = TextView(this).apply {
-            text = Lang.t("Cancel", "Batal")
+            text = getString(R.string.ui_cancel)
             setTextColor(Color.parseColor("#9CA3AF"))
             textSize = 13f
             setTypeface(typeface, Typeface.BOLD)
             setPadding((12 * dp).toInt(), (10 * dp).toInt(), (12 * dp).toInt(), (10 * dp).toInt())
         }
         val btnOk = TextView(this).apply {
-            text = Lang.t("Apply", "Terapkan")
+            text = getString(R.string.ui_apply)
             setTextColor(Color.WHITE)
             textSize = 13f
             setTypeface(typeface, Typeface.BOLD)
@@ -1685,10 +1345,9 @@ class MainActivity : AppCompatActivity() {
             val name = editText.text.toString().trim()
             if (name.isNotEmpty()) {
                 selectedPartitionName = name
-                tvSelectedPartition.text = Lang.t("Target partition: $name (manual)", "Partisi target: $name (manual)")
-                btnFlashImg.isEnabled = true
-                btnFlashImg.alpha = 1f
-                appendLog(Lang.t("Manual target partition: $name", "Partisi target manual: $name"))
+                tvSelectedPartition = getString(R.string.ui_target_partition_manual, name)
+                imageReady = true
+                appendLog(getString(R.string.ui_manual_target_partition, name))
             }
             dialog.dismiss()
         }
@@ -1726,7 +1385,7 @@ class MainActivity : AppCompatActivity() {
             gravity = Gravity.CENTER_VERTICAL
         }
         val tvTitle = TextView(this).apply {
-            text = Lang.t("Flash Risk Warning", "Peringatan Risiko Flash")
+            text = getString(R.string.ui_flash_risk_warning)
             setTextColor(Color.WHITE)
             textSize = 18f
             setTypeface(typeface, Typeface.BOLD)
@@ -1748,7 +1407,7 @@ class MainActivity : AppCompatActivity() {
         container.addView(headerRow)
 
         val tvLevel = TextView(this).apply {
-            text = Lang.t("Level: ${risk.level}", "Tingkat: ${risk.level}")
+            text = getString(R.string.ui_level, risk.level)
             setTextColor(levelColor)
             textSize = 13f
             setTypeface(typeface, Typeface.BOLD)
@@ -1767,7 +1426,7 @@ class MainActivity : AppCompatActivity() {
 
         val tvFileInfo = TextView(this).apply {
             val extra = if (!sizeWarning.isNullOrEmpty()) "\n$sizeWarning" else ""
-            text = Lang.t("Target Partition", "Partisi Target") + " : $targetName\n$fileDesc$extra"
+            text = getString(R.string.ui_target_partition) + " : $targetName\n$fileDesc$extra"
             setTextColor(if (!sizeWarning.isNullOrEmpty()) Color.parseColor("#FCA5A5") else Color.parseColor("#D1D5DB"))
             textSize = 12f
             setTypeface(Typeface.MONOSPACE)
@@ -1792,13 +1451,13 @@ class MainActivity : AppCompatActivity() {
             ).apply { topMargin = (14 * dp).toInt() }
         }
 
-        barsContainer.addView(makeStyledRiskBar(Lang.t("Bootloop Chance", "Kemungkinan Bootloop"), risk.bootloopPercent, Color.parseColor("#F59E0B"), dp))
-        barsContainer.addView(makeStyledRiskBar(Lang.t("Hardbrick Chance", "Kemungkinan Hardbrick"), risk.hardbrickPercent, Color.parseColor("#EF4444"), dp))
-        barsContainer.addView(makeStyledRiskBar(Lang.t("Safe Chance", "Kemungkinan Aman"), risk.safePercent, Color.parseColor("#22C55E"), dp))
+        barsContainer.addView(makeStyledRiskBar(getString(R.string.ui_bootloop_chance), risk.bootloopPercent, Color.parseColor("#F59E0B"), dp))
+        barsContainer.addView(makeStyledRiskBar(getString(R.string.ui_hardbrick_chance), risk.hardbrickPercent, Color.parseColor("#EF4444"), dp))
+        barsContainer.addView(makeStyledRiskBar(getString(R.string.ui_safe_chance), risk.safePercent, Color.parseColor("#22C55E"), dp))
         container.addView(barsContainer)
 
         val tvNote = TextView(this).apply {
-            text = Lang.t("Note", "Catatan") + ":\n${risk.note}"
+            text = getString(R.string.ui_note) + ":\n${risk.note}"
             setTextColor(Color.parseColor("#9CA3AF"))
             textSize = 12f
             setLineSpacing(2f * dp, 1f)
@@ -1824,7 +1483,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         val btnBack = TextView(this).apply {
-            text = Lang.t("Back", "Kembali")
+            text = getString(R.string.back)
             setTextColor(Color.parseColor("#E5E7EB"))
             textSize = 13f
             setTypeface(typeface, Typeface.BOLD)
@@ -1841,7 +1500,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         val btnConfirm = TextView(this).apply {
-            text = Lang.t("I'm Sure, Flash!", "Saya Yakin, Flash!")
+            text = getString(R.string.ui_i_m_sure_flash)
             setTextColor(Color.WHITE)
             textSize = 13f
             setTypeface(typeface, Typeface.BOLD)
@@ -1936,11 +1595,11 @@ class MainActivity : AppCompatActivity() {
     private fun confirmRiskAndFlashImage() {
         val img = selectedImgFile
         if (img == null || !img.exists()) {
-            Toast.makeText(this, Lang.t("Select .img file first via XFLash button!", "Pilih file .img dulu lewat tombol XFLash!"), Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.ui_select_img_file_first_via_xflash_button), Toast.LENGTH_SHORT).show()
             return
         }
         if (selectedPartitionName.isEmpty()) {
-            Toast.makeText(this, Lang.t("Select target partition first!", "Pilih partisi target terlebih dahulu!"), Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.ui_select_target_partition_first), Toast.LENGTH_SHORT).show()
             return
         }
 
@@ -1953,12 +1612,9 @@ class MainActivity : AppCompatActivity() {
                 val partSize = FlashManager.getPartitionSize(selectedPartitionName)
                 val imgSize = img.length()
                 val sizeWarning = if (partSize > 0 && imgSize > partSize) {
-                    Lang.t(
-                        "WARNING: IMG size (${imgSize / 1024} KB) is LARGER than partition (${partSize / 1024} KB)!",
-                        "PERINGATAN: Ukuran IMG (${imgSize / 1024} KB) LEBIH BESAR dari partisi (${partSize / 1024} KB)!"
-                    )
+                    getString(R.string.ui_warning_img_size_kb_is_larger_than, imgSize / 1024, partSize / 1024)
                 } else if (partSize > 0) {
-                    Lang.t("Partition: ${partSize / 1024} KB (sufficient)", "Partisi: ${partSize / 1024} KB (cukup)")
+                    getString(R.string.ui_partition_kb_sufficient, partSize / 1024)
                 } else null
                 val fileDesc = "File   : ${img.name} (${imgSize / 1024} KB)"
                 runOnUiThread {
@@ -1978,7 +1634,7 @@ class MainActivity : AppCompatActivity() {
     private fun confirmRiskAndFlashAnyKernel() {
         val zip = selectedZipFile
         if (zip == null || !zip.exists()) {
-            Toast.makeText(this, Lang.t("Select AnyKernel .zip file first via XFLash button!", "Pilih file AnyKernel .zip dulu lewat tombol XFLash!"), Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.ui_select_anykernel_zip_file_first_via_xflash), Toast.LENGTH_SHORT).show()
             return
         }
         val risk = FlashManager.getAnyKernelRisk()
@@ -2001,17 +1657,14 @@ class MainActivity : AppCompatActivity() {
         }
 
         container.addView(TextView(this).apply {
-            text = Lang.t("Reboot Device?", "Reboot Perangkat?")
+            text = getString(R.string.ui_reboot_device)
             setTextColor(Color.WHITE)
             textSize = 18f
             setTypeface(typeface, Typeface.BOLD)
         })
 
         container.addView(TextView(this).apply {
-            text = Lang.t(
-                "The device will reboot now. Make sure the operation has completely finished.",
-                "Perangkat akan melakukan reboot sekarang. Pastikan proses telah selesai sepenuhnya."
-            )
+            text = getString(R.string.ui_the_device_will_reboot_now_make_sure)
             setTextColor(Color.parseColor("#9CA3AF"))
             textSize = 13f
             setPadding(0, (8 * dp).toInt(), 0, (16 * dp).toInt())
@@ -2020,7 +1673,7 @@ class MainActivity : AppCompatActivity() {
         val footer = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
 
         val btnCancel = TextView(this).apply {
-            text = Lang.t("Cancel", "Batal")
+            text = getString(R.string.ui_cancel)
             setTextColor(Color.parseColor("#E5E7EB"))
             textSize = 13f
             setTypeface(typeface, Typeface.BOLD)
@@ -2036,7 +1689,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         val btnReboot = TextView(this).apply {
-            text = Lang.t("Reboot Now", "Reboot Sekarang")
+            text = getString(R.string.ui_reboot_now)
             setTextColor(Color.WHITE)
             textSize = 13f
             setTypeface(typeface, Typeface.BOLD)
@@ -2063,7 +1716,7 @@ class MainActivity : AppCompatActivity() {
         btnCancel.setOnClickListener { dialog.dismiss() }
         btnReboot.setOnClickListener {
             dialog.dismiss()
-            Toast.makeText(this, Lang.t("Rebooting...", "Melakukan reboot..."), Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.ui_rebooting), Toast.LENGTH_SHORT).show()
             thread { ShellHelper.runAsRoot("svc power reboot || reboot") }
         }
         dialog.show()
@@ -2079,7 +1732,6 @@ class MainActivity : AppCompatActivity() {
         val fontSp = prefs.getInt("terminal_font_size", 11)
 
         isBusyNow = true
-        scrollView.visibility = View.GONE
         setBottomNavigationVisible(false)
         layoutTerminal.visibility = View.VISIBLE
 
@@ -2101,7 +1753,7 @@ class MainActivity : AppCompatActivity() {
         tvTerminalLog.text = ""
         btnTerminalDone.isEnabled = false
         btnTerminalDone.alpha = 0.7f
-        btnTerminalDone.text = Lang.t("Flashing in progress, please wait...", "Flash sedang berjalan, mohon tunggu...")
+        btnTerminalDone.text = getString(R.string.ui_flashing_in_progress_please_wait)
         btnTerminalDone.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#1E293B"))
         btnTerminalReboot.visibility = View.GONE
         btnTerminalReboot.isEnabled = false
@@ -2109,10 +1761,10 @@ class MainActivity : AppCompatActivity() {
         val isRunning = AtomicBoolean(true)
         val spinners = arrayOf("[|]", "[/]", "[-]", "[\\]")
         val statuses = arrayOf(
-            Lang.t("Preparing XFLash process...", "Menyiapkan proses XFLash..."),
-            Lang.t("Writing data to partition block...", "Menulis data ke blok partisi..."),
-            Lang.t("Syncing disk (sync)...", "Sinkronisasi disk (sync)..."),
-            Lang.t("Finalizing process...", "Menyelesaikan proses...")
+            getString(R.string.terminal_preparing),
+            getString(R.string.ui_writing_data_to_partition_block),
+            getString(R.string.ui_syncing_disk_sync),
+            getString(R.string.ui_finalizing_process)
         )
 
         val animRunnable = object : Runnable {
@@ -2121,11 +1773,11 @@ class MainActivity : AppCompatActivity() {
             override fun run() {
                 if (!isRunning.get()) return
                 if (enableAnim) {
-                    tvCuteMascot.text = "${spinners[idx % spinners.size]} " + Lang.t("XFLASH RUNNING", "XFLASH BERJALAN")
+                    tvCuteMascot.text = "${spinners[idx % spinners.size]} " + getString(R.string.ui_xflash_running)
                     tvCuteAnim.text = statuses[idx % statuses.size]
                 } else {
                     tvCuteMascot.text = "XFLASH TERMINAL"
-                    tvCuteAnim.text = Lang.t("Processing...", "Memproses...")
+                    tvCuteAnim.text = getString(R.string.ui_processing)
                 }
                 tvTerminalDot.alpha = if (dotState) 1.0f else 0.25f
                 dotState = !dotState
@@ -2216,42 +1868,42 @@ class MainActivity : AppCompatActivity() {
                 if (exitCode == 0) {
                     cardTerminalAnim.setCardBackgroundColor(Color.parseColor("#06281E"))
                     cardTerminalAnim.strokeColor = Color.parseColor("#10B981")
-                    tvCuteMascot.text = Lang.t("[OK] FLASH SUCCESS", "[OK] FLASH BERHASIL")
-                    tvCuteAnim.text = Lang.t("FLASH COMPLETED! Code: 0 (Success)", "FLASH SELESAI! Kode: 0 (Sukses)")
+                    tvCuteMascot.text = getString(R.string.ui_ok_flash_success)
+                    tvCuteAnim.text = getString(R.string.ui_flash_completed_code_0_success)
                     tvCuteMascot.setTextColor(Color.parseColor("#34D399"))
                     tvTerminalTargetBadge.setBackgroundColor(Color.parseColor("#064E3B"))
                     tvTerminalTargetBadge.setTextColor(Color.parseColor("#6EE7B7"))
 
-                    btnTerminalDone.text = Lang.t("Back to XFLasher", "Kembali ke XFLasher")
+                    btnTerminalDone.text = getString(R.string.ui_back_to_xflasher)
                     btnTerminalDone.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#1E293B"))
                     btnTerminalReboot.visibility = View.VISIBLE
                     btnTerminalReboot.isEnabled = true
-                    btnTerminalReboot.text = Lang.t("Reboot Device Now", "Reboot Perangkat Sekarang")
+                    btnTerminalReboot.text = getString(R.string.ui_reboot_device_now)
                     btnTerminalReboot.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#16A34A"))
                 } else {
                     cardTerminalAnim.setCardBackgroundColor(Color.parseColor("#2A1215"))
                     cardTerminalAnim.strokeColor = Color.parseColor("#EF4444")
-                    tvCuteMascot.text = Lang.t("[FAIL] FLASH ERROR", "[GAGAL] ERROR FLASH")
-                    tvCuteAnim.text = Lang.t("Flash failed / warning. Code: $exitCode", "Flash gagal / peringatan. Kode: $exitCode")
+                    tvCuteMascot.text = getString(R.string.ui_fail_flash_error)
+                    tvCuteAnim.text = getString(R.string.ui_flash_failed_warning_code, exitCode)
                     tvCuteMascot.setTextColor(Color.parseColor("#F87171"))
                     tvTerminalTargetBadge.setBackgroundColor(Color.parseColor("#450A0A"))
                     tvTerminalTargetBadge.setTextColor(Color.parseColor("#FCA5A5"))
 
-                    btnTerminalDone.text = Lang.t("Back to XFLasher (Code $exitCode)", "Kembali ke XFLasher (Kode $exitCode)")
+                    btnTerminalDone.text = getString(R.string.ui_back_to_xflasher_code, exitCode)
                     btnTerminalDone.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#1E293B"))
                     btnTerminalReboot.visibility = View.VISIBLE
                     btnTerminalReboot.isEnabled = true
-                    btnTerminalReboot.text = Lang.t("Reboot Device", "Reboot Perangkat")
+                    btnTerminalReboot.text = getString(R.string.reboot_device)
                     btnTerminalReboot.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#D97706"))
                 }
 
                 if (saveLogFile) saveTerminalLogToFile(partition, exitCode)
-                tvLog.append("\n=== " + Lang.t("FLASH FINISHED", "FLASH SELESAI") + " (exit=$exitCode) ===\n")
+                tvLog += "\n=== " + getString(R.string.ui_flash_finished) + " (exit=$exitCode) ===\n"
                 btnTerminalDone.isEnabled = true
                 btnTerminalDone.alpha = 1f
 
                 if (exitCode == 0 && autoReboot) {
-                    Toast.makeText(this@MainActivity, Lang.t("Auto-reboot in 1.5 seconds...", "Auto-reboot dalam 1,5 detik..."), Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@MainActivity, getString(R.string.ui_auto_reboot_in_1_5_seconds), Toast.LENGTH_SHORT).show()
                     mainHandler.postDelayed({
                         if (!isFinishing) {
                             thread { ShellHelper.runAsRoot("svc power reboot || reboot") }
@@ -2276,7 +1928,7 @@ class MainActivity : AppCompatActivity() {
                     "mkdir -p \"$destDir\" && cp \"${tmpFile.absolutePath}\" \"$destDir/$fileName\" && chmod 644 \"$destDir/$fileName\""
                 )
                 runOnUiThread {
-                    tvTerminalLog.append("\n[" + Lang.t("Log saved", "Log disimpan") + ": $destDir/$fileName]\n")
+                    tvTerminalLog.append("\n[" + getString(R.string.ui_log_saved) + ": $destDir/$fileName]\n")
                 }
             } catch (_: Exception) {
             }
@@ -2294,12 +1946,12 @@ class MainActivity : AppCompatActivity() {
             thread { ShellHelper.runAsRoot("chmod 644 ${outFile.absolutePath}") }
             outFile
         } catch (e: Exception) {
-            appendLog(Lang.t("Failed to copy file: ", "Gagal copy file: ") + "${e.message}")
+            appendLog(getString(R.string.ui_failed_to_copy_file) + "${e.message}")
             null
         }
     }
 
     private fun appendLog(msg: String) {
-        tvLog.append("$msg\n")
+        tvLog += "$msg\n"
     }
 }
