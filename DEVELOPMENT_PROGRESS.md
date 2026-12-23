@@ -68,3 +68,7 @@ Rollback: git revert --no-commit 5d5abfa..HEAD && git commit.
 - d7922c0 troca os diálogos de estilo e modo de cor por WindowBottomSheet no Miuix e ModalBottomSheet nos demais estilos. 9ff198e mantém as opções Miuix acima da navegação do Android.
 - Debug 51461485860 compilado. Theme UI 51461491781 passou nas APIs 29, 30, 31 e 35.
 - A captura do InstallerX Revived foi usada para conferir a referência da barra translúcida. A integração de GlassNavigationBar dos exemplos mais novos do Miuix fica separada deste ajuste. O app mantém Miuix 0.8.7.
+
+### Ajuste pela gravação
+- 3822f77 usa o painel flutuante WindowBottomSheet nos três estilos e restaura o blur da navegação Miuix quando os efeitos estão ligados e a API suporta. Miuix 0.8.7 e Kyant Backdrop mantidos.
+- Debug 51463729091 compilado. Theme UI 51463736657 passou nas APIs 29, 30 e 31. Na API 35, a navegação pelos três estilos passou. A automação parou ao procurar 13sp depois de reabrir Ajustes. As capturas mostram um ANR do Quickstep durante o teste. Buffer de crash vazio. Reexecução isolada iniciada.
