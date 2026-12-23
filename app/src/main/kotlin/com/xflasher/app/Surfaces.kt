@@ -23,6 +23,12 @@ import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.effects.vibrancy
 import com.kyant.backdrop.highlight.Highlight
 
+/** Page heading: plain on a solid background, on a panel only when a wallpaper is behind it. */
+@Composable
+internal fun PageHeader(overWallpaper: Boolean, content: @Composable ColumnScope.() -> Unit) {
+    if (overWallpaper) Panel(content = content) else Column(Modifier.fillMaxWidth(), content = content)
+}
+
 /** Wallpaper layer that panels may sample. Null when there is nothing worth blurring. */
 internal val LocalPanelBackdrop = staticCompositionLocalOf<Backdrop?> { null }
 

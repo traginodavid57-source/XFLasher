@@ -465,7 +465,7 @@ class MainActivity : AppCompatActivity() {
             horizontalAlignment = Alignment.CenterHorizontally) {
             Column(Modifier.widthIn(max = 560.dp).fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Panel {
+                PageHeader(wallpaper.image != null) {
                     Text(when (currentTab) {
                         0 -> "XFLasher · $tvHeroDevice"
                         1 -> getString(R.string.ui_flash_center)

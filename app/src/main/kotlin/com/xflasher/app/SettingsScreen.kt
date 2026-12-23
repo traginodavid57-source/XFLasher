@@ -6,7 +6,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
@@ -55,9 +54,11 @@ internal fun SettingsScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Column(Modifier.widthIn(max = 560.dp).fillMaxWidth().padding(horizontal = 16.dp)) {
-            Panel(Modifier.padding(top = 12.dp)) {
+            Spacer(Modifier.height(12.dp))
+            PageHeader(wallpaper.image != null) {
                 Text(stringResource(R.string.settings_title), Modifier.padding(horizontal = 14.dp, vertical = 6.dp), color = colors.onSurface, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                Text(stringResource(R.string.ui_appearance), Modifier.padding(horizontal = 14.dp, vertical = 6.dp), color = colors.primary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+            }
+            Panel(Modifier.padding(top = 10.dp), stringResource(R.string.ui_appearance)) {
                 ChoiceRow(stringResource(R.string.style_title), UiStyle.entries.map { it.title }, appearance.style.ordinal) {
                     appearance.selectStyle(UiStyle.entries[it])
                 }
@@ -120,7 +121,6 @@ internal fun SettingRow(title: String, subtitle: String, onClick: (() -> Unit)? 
         }
         trailing()
     }
-    HorizontalDivider(Modifier.padding(horizontal = 14.dp), color = colors.outlineVariant.copy(alpha = .5f))
 }
 
 @Composable

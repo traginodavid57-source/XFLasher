@@ -77,9 +77,9 @@ internal fun XFlasherTheme(content: @Composable () -> Unit) {
             UiStyle.MATERIAL -> base
             UiStyle.MIUIX -> base.copy(
                 primary = miuix.primary, onPrimary = miuix.onPrimary,
-                background = miuix.background, onBackground = miuix.onBackground,
-                surface = miuix.surface, onSurface = miuix.onSurface,
-                surfaceContainer = miuix.surface, onSurfaceVariant = miuix.onSurfaceSecondary,
+                background = miuix.surface, onBackground = miuix.onBackground,
+                surface = miuix.surfaceContainer, onSurface = miuix.onSurface,
+                surfaceContainer = miuix.surfaceContainer, onSurfaceVariant = miuix.onSurfaceSecondary,
             )
             UiStyle.GLASS -> if (dark) base.copy(
                 primary = Color(0xFF83B9FF), onPrimary = Color(0xFF082853),
