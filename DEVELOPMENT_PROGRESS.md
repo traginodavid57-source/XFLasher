@@ -22,3 +22,9 @@ Verificar aparelhos reais ARM64/Mali, recortes, wallpapers protegidos, permissõ
 - O estado ocupado do terminal já era local à Activity. A rotação automatizada é feita com o app ocioso. A sobrevivência do terminal à recriação durante operações críticas segue sem validação.
 
 - O Debug 51390284088 passou. Release falhou sem storeFile. Nos quatro emuladores, o diálogo Miuix encerrou o app por falta do NavigationEventDispatcherOwner. Activity Compose 1.12.4 incorpora NavigationEvent para ComponentActivity e ComponentDialog.
+
+## Validação da revisão c57e3a7
+- Último Debug estável confirmado: c57e3a7, Actions 51392143340, artefato XFLasher-debug. Release sem artefato assinado, pois SigningConfig release não tem storeFile no runner.
+- Actions 51392150976 passou nas APIs 29, 30, 31 e 35. Cinco abas, três estilos, três modos, oito switches, persistência de fonte e preferências, rotação em Ajustes e troca en → id → pt-BR → en. Buffers de crash vazios.
+- Wallpaper personalizado validado na API 35 pelo seletor de fotos, prévia, escurecimento, desfoque, persistência após reinício, reset e remoção. Capturas shots-29/30/31/35 anexadas ao run. Revisão visual das capturas API 35 para os três estilos e português.
+- Testes físicos no Malachite/Mali, wallpapers do sistema por OEM e root, operação do terminal durante recriação e operações críticas continuam pendentes. Nenhuma operação em partições foi realizada.
