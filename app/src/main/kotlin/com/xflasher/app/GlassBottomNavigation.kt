@@ -18,7 +18,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.kyant.backdrop.Backdrop
 import com.xflasher.app.glass.LiquidBottomTab
 import com.xflasher.app.glass.LiquidBottomTabs
@@ -52,7 +51,7 @@ internal fun GlassBottomNavigation(
             cornerRadius = 24.dp,
             shadowElevation = 1.dp,
             defaultWindowInsetsPadding = false,
-            mode = FloatingNavigationBarDisplayMode.IconAndText,
+            mode = FloatingNavigationBarDisplayMode.IconOnly,
         ) {
             items.forEachIndexed { index, item ->
                 FloatingNavigationBarItem(
@@ -84,8 +83,7 @@ internal fun GlassBottomNavigation(
                     NavigationBarItem(
                         selected = index == selectedIndex,
                         onClick = { onSelected(index) },
-                        icon = { Icon(item.icon, null) },
-                        label = { Text(item.label, maxLines = 1) },
+                        icon = { Icon(item.icon, item.label) },
                     )
                 }
             }
@@ -102,8 +100,7 @@ internal fun GlassBottomNavigation(
                 onClick = { onSelected(index) },
                 modifier = Modifier.semantics { selected = active },
             ) {
-                Icon(item.icon, null, Modifier.size(26.dp), tint)
-                Text(item.label, color = tint, fontSize = 11.sp, lineHeight = 15.sp, maxLines = 1)
+                Icon(item.icon, item.label, Modifier.size(26.dp), tint)
             }
         }
     }

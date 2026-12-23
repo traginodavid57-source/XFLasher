@@ -74,9 +74,18 @@ def prefs():
 
 
 def tab(index):
-    # Fixed centers in our 720x1600, 320 dpi emulator profile.
-    shell('input', 'tap', 102 + index * 129, 1420)
-    time.sleep(1)
+    labels = (
+        ('Home', 'Beranda', 'Início'), ('Flash',), ('Backup',),
+        ('About', 'Tentang', 'Sobre'), ('Settings', 'Setelan', 'Ajustes'),
+    )
+    for node in nodes():
+        if node.get('content-desc') in labels[index]:
+            left, top, right, bottom = map(int, re.findall(r'\d+', node.get('bounds')))
+            if right > left and bottom > top and top > 1200:
+                shell('input', 'tap', (left + right) // 2, (top + bottom) // 2)
+                time.sleep(1)
+                return
+    raise ValueError(f'Navigation icon not found: {labels[index]}')
 
 
 def check_wallpaper():
