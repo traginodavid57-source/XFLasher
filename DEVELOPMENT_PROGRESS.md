@@ -76,3 +76,8 @@ Rollback: git revert --no-commit 5d5abfa..HEAD && git commit.
 ### Controles Liquid Glass restaurados
 - dd51ded restaura LiquidButton e adiciona polegar óptico aos sliders de wallpaper no tema Glass, respeitando o toggle de efeitos e o fallback pré-API 31. A lógica de interação e acessibilidade dos sliders continua no componente Material.
 - Build Debug 51466374744 e Theme UI 51466381080 passaram, incluindo movimentação e persistência dos sliders na API 35. Pendente inspeção da refração em hardware físico.
+
+### LiquidSlider oficial
+- A revisão e28a7d6 integra o componente do catálogo Kyant 1.0.6 (896a94a) em glass/LiquidSlider.kt. A licença Apache 2.0 e os créditos estão em assets/licenses/AndroidLiquidGlass.txt.
+- O AppSlider mantém Miuix e Material 3, incluindo o fallback pré-API 31. A adaptação usa o tema do app, semântica de progresso, atualização ao arrastar e gravação no fim da interação. A captura do gesto usa a trilha fixa e considera a posição final do dedo para evitar o arraste interrompido observado no emulador.
+- Debug 51596672550 e Theme UI 51596677576 passaram nas APIs 29, 30, 31 e 35. Na API 35 o teste verificou arraste do escurecimento, toque no desfoque, persistência, reset e remoção. Pendente conferência em hardware físico e TalkBack.
