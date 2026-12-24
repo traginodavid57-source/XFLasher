@@ -5,6 +5,11 @@ package com.xflasher.app.glass
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -118,9 +123,25 @@ fun LiquidSlider(
                 }
         }
 
+        // Keep the gesture coordinates fixed while the catalog thumb moves and expands.
+        val drag = rememberDraggableState { delta ->
+            with(dampedDragAnimation) { onDrag(IntSize.Zero, Offset(delta, 0f)) }
+        }
         Box(
             Modifier.fillMaxWidth().height(48.dp)
-                    .pointerInput(dampedDragAnimation) {
+                .draggable(
+                    state = drag,
+                    orientation = Orientation.Horizontal,
+                    onDragStarted = { position ->
+                        with(dampedDragAnimation) { onDragStarted(position) }
+                        dampedDragAnimation.press()
+                    },
+                    onDragStopped = {
+                        with(dampedDragAnimation) { onDragStopped() }
+                        dampedDragAnimation.release()
+                    },
+                )
+                .pointerInput(dampedDragAnimation) {
                         detectTapGestures { position ->
                             val delta = (valueRange.endInclusive - valueRange.start) * (position.x / trackWidth)
                             val targetValue =
@@ -169,7 +190,6 @@ fun LiquidSlider(
                         (-size.width / 2f + trackWidth * dampedDragAnimation.progress)
                             .fastCoerceIn(-size.width / 4f, trackWidth - size.width * 3f / 4f) * if (isLtr) 1f else -1f
                 }
-                .then(dampedDragAnimation.modifier)
                 .size(40.dp, 48.dp),
             contentAlignment = Alignment.Center,
         ) {
