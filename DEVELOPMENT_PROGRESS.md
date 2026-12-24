@@ -85,3 +85,7 @@ Rollback: git revert --no-commit 5d5abfa..HEAD && git commit.
 ### Dispositivo e detalhes por slot
 - dd78943 agrupa os dados do aparelho na Inicial e mostra os slots A/B identificados. O sufixo é consultado via getprop sem root. A atualização manual verifica apenas a existência dos dispositivos de bloco. Theme UI 51599783614 passou nas quatro APIs nessa revisão.
 - fbc40bc adiciona Visualizar, estado de boot via bootctl e atalhos para Flash, Backup e lista de restauração. O kernel exibido é o em execução. O slot visualizado não altera os destinos das operações. Debug 51600969486 compilou. Pendentes testes em aparelho A/B e verificação dos atalhos. Sem leitura de imagens de partição, SHA-1 ou montagem de vendor_dlkm.
+
+### Informações de boot nos slots
+- 8da6f04 compacta a Inicial e os detalhes. A atualização manual lê os cabeçalhos e a assinatura do primeiro conteúdo de boot e init_boot. O SHA-1 identifica a partição boot atual e pode diferir do hash original recuperado pelo Magisk. O card mostra 8 caracteres e os detalhes mostram o valor completo. Nenhuma escrita em partições.
+- Debug 51602704416, aapt2 e BootImageInfoTest.kt com cabeçalhos sintéticos passaram. Pendente conferir a leitura via root e o layout no aparelho A/B.
