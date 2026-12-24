@@ -166,6 +166,12 @@ def check():
     shot('home')
     locate('Home')
     locate('Kernel')
+    tab(5)
+    locate('Experimental tools')
+    tap('I understand')
+    locate('Search tools')
+    shot('tools')
+    tab(0)
     for i, title in enumerate(['Flash', 'Backup & restore', 'About XFLasher', 'Appearance'], 1):
         tab(i)
         shot(['home', 'flash', 'backup', 'about', 'settings'][i])

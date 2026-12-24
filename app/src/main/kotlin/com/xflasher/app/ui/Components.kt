@@ -1,9 +1,11 @@
 package com.xflasher.app.ui
 
 import com.xflasher.app.R
+import com.xflasher.app.GlassToggle
+import com.xflasher.app.LocalAppearance
+import com.xflasher.app.UiStyle
+import top.yukonga.miuix.kmp.extra.SuperSwitch
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -19,7 +21,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -449,68 +450,6 @@ fun MuiTabRow(
 }
 
 @Composable
-fun MuiSwitch(
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true
-) {
-    val thumbOffset by animateDpAsState(
-        targetValue = if (checked) 22.dp else 3.dp,
-        label = "muiSwitchThumb"
-    )
-    val trackColor by animateColorAsState(
-        targetValue = when {
-            !enabled -> MaterialTheme.colorScheme.surfaceContainerHigh
-            checked -> MaterialTheme.colorScheme.primary
-            else -> MaterialTheme.colorScheme.surfaceContainerHighest
-        },
-        label = "muiSwitchTrack"
-    )
-    val borderColor by animateColorAsState(
-        targetValue = when {
-            checked && enabled -> MaterialTheme.colorScheme.primary
-            else -> MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)
-        },
-        label = "muiSwitchBorder"
-    )
-    val thumbColor by animateColorAsState(
-        targetValue = when {
-            !enabled -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
-            checked -> Color(0xFFF7FAFF)
-            else -> MaterialTheme.colorScheme.onSurfaceVariant
-        },
-        label = "muiSwitchThumbColor"
-    )
-    Box(
-        modifier = modifier
-            .size(width = 48.dp, height = 44.dp)
-            .clickable(
-                enabled = enabled,
-                role = Role.Switch,
-                onClick = { onCheckedChange(!checked) }
-            ),
-        contentAlignment = Alignment.Center
-    ) {
-        Box(
-            modifier = Modifier
-                .size(width = 41.dp, height = 22.dp)
-                .clip(RoundedCornerShape(11.dp))
-                .background(trackColor)
-                .border(1.dp, borderColor, RoundedCornerShape(11.dp))
-        ) {
-            Box(
-                modifier = Modifier
-                    .offset(x = thumbOffset, y = 2.dp)
-                    .size(16.dp)
-                    .clip(CircleShape)
-                    .background(thumbColor)
-            )
-        }
-    }
-}
-
-@Composable
 fun SwitchRow(
     title: String,
     checked: Boolean,
@@ -518,6 +457,11 @@ fun SwitchRow(
     subtitle: String? = null,
     enabled: Boolean = true
 ) {
+    val appearance = LocalAppearance.current
+    if (appearance.style == UiStyle.MIUIX) {
+        SuperSwitch(checked, onCheckedChange, title, summary = subtitle, enabled = enabled)
+        return
+    }
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -540,11 +484,11 @@ fun SwitchRow(
             }
         }
         Spacer(Modifier.width(8.dp))
-        MuiSwitch(
-            checked = checked,
-            onCheckedChange = onCheckedChange,
-            enabled = enabled
-        )
+        if (appearance.glass && enabled) {
+            GlassToggle(title, checked, glass = true, onChange = onCheckedChange)
+        } else {
+            androidx.compose.material3.Switch(checked, onCheckedChange, enabled = enabled)
+        }
     }
 }
 

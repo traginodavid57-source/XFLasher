@@ -115,7 +115,6 @@ class AppController(application: android.app.Application) : androidx.lifecycle.A
     private val prefs = context.getSharedPreferences("xflasher_prefs", Context.MODE_PRIVATE)
 
     // ---------- global ----------
-    var language by mutableStateOf(Lang.getLanguage())
     var message by mutableStateOf<String?>(null)
     var terminal by mutableStateOf<TerminalState?>(null)
     var toolPage by mutableStateOf<ToolPage?>(null)
@@ -234,11 +233,6 @@ class AppController(application: android.app.Application) : androidx.lifecycle.A
         }
         terminalFontSize = next
         prefs.edit().putInt("terminal_font_size", next).apply()
-    }
-
-    fun changeLanguage(code: String) {
-        Lang.setLanguage(code)
-        language = code
     }
 
     private fun msg(en: String, id: String): String = Lang.t(en, id)

@@ -119,7 +119,10 @@ fun BackupScreen(controller: AppController) {
                     Spacer(Modifier.height(6.dp))
                     if (info == null) {
                         Text(
-                            text = Lang.string(R.string.ui_detecting_recovery),
+                            text = Lang.string(
+                                if (controller.recoveryLoading) R.string.ui_detecting_recovery
+                                else R.string.v2_root_not_active
+                            ),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

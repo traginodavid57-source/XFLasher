@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import com.xflasher.app.AppController
 import com.xflasher.app.Lang
 import com.xflasher.app.R
+import com.xflasher.app.SettingRow
 import com.xflasher.app.ToolPage
 import com.xflasher.app.core.AvbPatcher
 import com.xflasher.app.core.FstabMode
@@ -50,7 +51,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 @Composable
-fun ToolsScreen(controller: AppController) {
+fun ToolsScreen(controller: AppController, onLanguage: () -> Unit) {
     val page = controller.toolPage
     if (page == null || !controller.toolsExperimentalNoticeSeen) {
         ToolsHome(controller)
@@ -63,7 +64,7 @@ fun ToolsScreen(controller: AppController) {
             ToolPage.SCRIPTS -> ScriptsPage(controller)
             ToolPage.INSPECT -> InspectPage(controller)
             ToolPage.HISTORY -> HistoryPage(controller)
-            ToolPage.SETTINGS -> SettingsPage(controller)
+            ToolPage.SETTINGS -> SettingsPage(controller, onLanguage)
         }
     }
 }
@@ -87,26 +88,22 @@ private val toolGroups = listOf(
             ToolEntry(
                 ToolPage.ROOT_BOOT, ShieldIcon,
                 R.string.v2_boot_avb_patcher,
-                "Patch fstab, inject KernelSU, patch vbmeta, strip AVB footer",
-                "Patch fstab, sisipkan KernelSU, patch vbmeta, hapus footer AVB"
+                R.string.v2_boot_description
             ),
             ToolEntry(
                 ToolPage.WATCHDOG, WatchdogIcon,
                 R.string.v2_boot_watchdog,
-                "Auto-restore a boot backup when Android fails to finish booting",
-                "Pulihkan backup boot otomatis saat Android gagal selesai boot"
+                R.string.v2_watchdog_description
             ),
             ToolEntry(
                 ToolPage.PARTITIONS, PartitionIcon,
                 R.string.v2_partitions_slots,
-                "Scan block partitions, copy slot data, and switch the active slot",
-                "Pindai partisi blok, salin data slot, dan ganti slot aktif"
+                R.string.v2_partitions_description
             ),
             ToolEntry(
                 ToolPage.SUPER, InspectIcon,
                 R.string.v2_super_dynamic_partitions,
-                "lpdump, logical partitions, metadata backup, live resize, repack plan",
-                "lpdump, partisi logis, backup metadata, ubah ukuran langsung, rencana pembuatan ulang"
+                R.string.v2_super_description
             )
         )
     ),
@@ -116,20 +113,17 @@ private val toolGroups = listOf(
             ToolEntry(
                 ToolPage.SCRIPTS, ScriptIcon,
                 R.string.v2_javascript_automation,
-                "Run structured JavaScript automation with safe root helpers (xf)",
-                "Jalankan otomasi JavaScript terstruktur dengan helper root aman (xf)"
+                R.string.v2_scripts_description
             ),
             ToolEntry(
                 ToolPage.INSPECT, InspectIcon,
                 R.string.v2_inspect_files,
-                "ZIP contents, boot image & kernel info, SHA256 / MD5 checksums",
-                "Isi ZIP, info image boot & kernel, checksum SHA256 / MD5"
+                R.string.v2_inspect_description
             ),
             ToolEntry(
                 ToolPage.HISTORY, HistoryIcon,
                 R.string.v2_flash_history,
-                "Recent flash attempts, exit codes, and checksums",
-                "Percobaan flash terakhir, kode keluar, dan checksum"
+                R.string.v2_history_description
             )
         )
     ),
@@ -139,8 +133,7 @@ private val toolGroups = listOf(
             ToolEntry(
                 ToolPage.SETTINGS, Icons.Outlined.Settings,
                 R.string.v2_settings_device_check,
-                "Preferences, terminal font, tool availability, cache cleanup",
-                "Preferensi, font terminal, ketersediaan tool, bersihkan cache"
+                R.string.v2_settings_description
             )
         )
     )
@@ -1481,7 +1474,7 @@ private fun HistoryPage(controller: AppController) {
 }
 
 @Composable
-private fun SettingsPage(controller: AppController) {
+private fun SettingsPage(controller: AppController, onLanguage: () -> Unit) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 32.dp),
@@ -1497,25 +1490,7 @@ private fun SettingsPage(controller: AppController) {
 
         item {
             Panel {
-                SectionLabel(Lang.string(R.string.v2_language))
-                Spacer(Modifier.height(8.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    SegmentTab(
-                        text = "English",
-                        selected = controller.language == "en",
-                        onClick = { controller.changeLanguage("en") },
-                        modifier = Modifier.weight(1f)
-                    )
-                    SegmentTab(
-                        text = "Indonesia",
-                        selected = controller.language == "id",
-                        onClick = { controller.changeLanguage("id") },
-                        modifier = Modifier.weight(1f)
-                    )
-                }
+                SettingRow(Lang.string(R.string.v2_language), Lang.displayName(), onClick = onLanguage)
             }
         }
 

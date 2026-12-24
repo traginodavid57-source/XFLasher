@@ -160,4 +160,15 @@
     <string name="v2_queue_warn">Esta fila grava imagens nas partições listadas. Confira a ordem, os destinos e os arquivos antes de continuar.</string>
     <string name="v2_script_warn">Este script pode executar comandos como root. Continue apenas se tiver revisado o script e confiar na origem.</string>
     <string name="v2_restore_warn">A partição selecionada será sobrescrita. Confira o arquivo e o destino.</string>
+    <string name="v2_boot_description">Modificar fstab, adicionar KernelSU, ajustar vbmeta e remover o rodapé AVB</string>
+    <string name="v2_watchdog_description">Restaurar o backup de boot se o Android não concluir a inicialização</string>
+    <string name="v2_partitions_description">Detectar partições, copiar os dados do slot e alternar o slot ativo</string>
+    <string name="v2_scripts_description">Executar scripts JavaScript com funções de root (xf)</string>
+    <string name="v2_inspect_description">Conteúdo do ZIP, dados de boot e kernel, hashes SHA256 / MD5</string>
+    <string name="v2_history_description">Gravações recentes, códigos de saída e hashes</string>
+    <string name="v2_settings_description">Preferências, fonte do terminal, ferramentas disponíveis e limpeza do cache</string>
+    <string name="v2_write_to">Gravar em %1$s</string>
+    <string name="v2_confirm_image">Gravar a imagem em %1$s?</string>
+    <string name="v2_image_warning">Arquivo: %1$s\nTamanho: %2$s\n\nVerifique se a imagem é compatível com este aparelho e com a partição selecionada.</string>
+    <string name="v2_zip_warning">Arquivo: %1$s\n\nO script update-binary do ZIP será executado como root e modificará automaticamente a partição de destino.</string>
 </resources>

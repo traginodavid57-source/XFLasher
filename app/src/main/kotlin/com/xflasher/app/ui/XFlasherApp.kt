@@ -165,7 +165,7 @@ internal fun XFlasherApp(controller: AppController, onLanguage: () -> Unit) {
                                 1 -> FlashScreen(controller)
                                 2 -> BackupScreen(controller)
                                 3 -> AboutScreen(controller)
-                                5 -> ToolsScreen(controller)
+                                5 -> ToolsScreen(controller, onLanguage)
                             }
                         }
                     }

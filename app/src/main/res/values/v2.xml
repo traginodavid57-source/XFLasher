@@ -160,4 +160,15 @@
     <string name="v2_queue_warn">This queue writes images to the listed partitions. Verify the order, targets and files before continuing.</string>
     <string name="v2_script_warn">This script can run commands as root. Only continue if you have reviewed the script and trust its source.</string>
     <string name="v2_restore_warn">This overwrites the selected partition. Verify the file and the destination.</string>
+    <string name="v2_boot_description">Patch fstab, inject KernelSU, patch vbmeta, strip AVB footer</string>
+    <string name="v2_watchdog_description">Auto-restore a boot backup when Android fails to finish booting</string>
+    <string name="v2_partitions_description">Scan block partitions, copy slot data, and switch the active slot</string>
+    <string name="v2_scripts_description">Run structured JavaScript automation with safe root helpers (xf)</string>
+    <string name="v2_inspect_description">ZIP contents, boot image &amp; kernel info, SHA256 / MD5 checksums</string>
+    <string name="v2_history_description">Recent flash attempts, exit codes, and checksums</string>
+    <string name="v2_settings_description">Preferences, terminal font, tool availability, cache cleanup</string>
+    <string name="v2_write_to">Write to %1$s</string>
+    <string name="v2_confirm_image">Flash image to %1$s?</string>
+    <string name="v2_image_warning">File: %1$s\nSize: %2$s\n\nMake sure the image matches this device and partition.</string>
+    <string name="v2_zip_warning">File: %1$s\n\nThe update-binary script inside the ZIP will run as root and patch the target partition automatically.</string>
 </resources>

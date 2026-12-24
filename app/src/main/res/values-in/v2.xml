@@ -160,4 +160,15 @@
     <string name="v2_queue_warn">Antrean ini menulis image ke partisi yang terdaftar. Periksa urutan, tujuan, dan file sebelum melanjutkan.</string>
     <string name="v2_script_warn">Skrip ini dapat menjalankan perintah sebagai root. Lanjutkan hanya jika sudah memeriksa skrip dan percaya pada sumbernya.</string>
     <string name="v2_restore_warn">Partisi yang dipilih akan ditimpa. Periksa file dan tujuan.</string>
+    <string name="v2_boot_description">Patch fstab, sisipkan KernelSU, patch vbmeta, hapus footer AVB</string>
+    <string name="v2_watchdog_description">Pulihkan backup boot otomatis saat Android gagal selesai boot</string>
+    <string name="v2_partitions_description">Pindai partisi blok, salin data slot, dan ganti slot aktif</string>
+    <string name="v2_scripts_description">Jalankan otomasi JavaScript terstruktur dengan helper root aman (xf)</string>
+    <string name="v2_inspect_description">Isi ZIP, info image boot &amp; kernel, checksum SHA256 / MD5</string>
+    <string name="v2_history_description">Percobaan flash terakhir, kode keluar, dan checksum</string>
+    <string name="v2_settings_description">Preferensi, font terminal, ketersediaan tool, bersihkan cache</string>
+    <string name="v2_write_to">Tulis ke %1$s</string>
+    <string name="v2_confirm_image">Tulis image ke %1$s?</string>
+    <string name="v2_image_warning">File: %1$s\nUkuran: %2$s\n\nPastikan image sesuai dengan perangkat dan partisi tujuan.</string>
+    <string name="v2_zip_warning">File: %1$s\n\nSkrip update-binary di dalam ZIP akan dijalankan sebagai root dan memilih partisi tujuan secara otomatis.</string>
 </resources>

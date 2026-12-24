@@ -270,7 +270,7 @@ fun FlashScreen(controller: AppController) {
                         val ready = controller.selectedImage != null && partition.isNotBlank()
                         PrimaryAction(
                             text = if (partition.isNotBlank()) {
-                                Lang.t("Write to ${partition.uppercase()}", "Tulis ke ${partition.uppercase()}")
+                                Lang.string(R.string.v2_write_to, partition.uppercase())
                             } else {
                                 Lang.string(R.string.v2_write_image)
                             },
@@ -693,11 +693,8 @@ fun FlashScreen(controller: AppController) {
         val file = controller.selectedImage
         val partition = controller.selectedPartition.trim()
         ConfirmDialog(
-            title = Lang.t("Flash image to $partition?", "Tulis image ke $partition?"),
-            message = Lang.t(
-                "File: ${file?.name ?: "-"}\nSize: ${formatBytes(file?.length() ?: 0L)}\n\nMake sure the image matches this device and partition.",
-                "File: ${file?.name ?: "-"}\nUkuran: ${formatBytes(file?.length() ?: 0L)}\n\nPastikan image sesuai dengan perangkat dan partisi tujuan."
-            ),
+            title = Lang.string(R.string.v2_confirm_image, partition),
+            message = Lang.string(R.string.v2_image_warning, file?.name ?: "-", formatBytes(file?.length() ?: 0L)),
             confirmLabel = Lang.string(R.string.v2_flash_now),
             onConfirm = {
                 showConfirmImage = false
@@ -712,10 +709,7 @@ fun FlashScreen(controller: AppController) {
         val file = controller.selectedZip
         ConfirmDialog(
             title = Lang.string(R.string.v2_install_anykernel_package_question),
-            message = Lang.t(
-                "File: ${file?.name ?: "-"}\n\nThe update-binary script inside the ZIP will run as root and patch the target partition automatically.",
-                "File: ${file?.name ?: "-"}\n\nSkrip update-binary di dalam ZIP akan dijalankan sebagai root dan memilih partisi tujuan secara otomatis."
-            ),
+            message = Lang.string(R.string.v2_zip_warning, file?.name ?: "-"),
             confirmLabel = Lang.string(R.string.v2_install_now),
             onConfirm = {
                 showConfirmZip = false
