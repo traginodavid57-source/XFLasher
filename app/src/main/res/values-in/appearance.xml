@@ -15,5 +15,10 @@
     <string name="slot_bootable">Dapat melakukan boot</string>
     <string name="slot_successful">Boot berhasil</string>
     <string name="slot_check_kernel">Periksa versi kernel</string>
-    <string name="slot_action_notice">Melihat slot tidak mengubah tujuan. Periksa tujuan di Flash. Pencadangan dan pemulihan menggunakan slot aktif.</string>
+    <string name="slot_action_notice">Periksa tujuan di Flash. Pencadangan dan pemulihan menggunakan slot aktif.</string>
+    <string name="home_model">Model</string>
+    <string name="home_arch">Arsitektur</string>
+    <string name="home_partitions">Partisi</string>
+    <string name="slot_unknown">Tidak diketahui</string>
+    <string name="slot_full_hash">SHA‑1 lengkap partisi boot</string>
 </resources>

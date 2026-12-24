@@ -15,5 +15,10 @@
     <string name="slot_bootable">Bootable</string>
     <string name="slot_successful">Successful boot</string>
     <string name="slot_check_kernel">Check kernel version</string>
-    <string name="slot_action_notice">Viewing a slot does not change the target. Check the destination in Flash. Backup and restore use the active slot.</string>
+    <string name="slot_action_notice">Check the target in Flash. Backup and restore use the active slot.</string>
+    <string name="home_model">Model</string>
+    <string name="home_arch">Architecture</string>
+    <string name="home_partitions">Partitions</string>
+    <string name="slot_unknown">Unknown</string>
+    <string name="slot_full_hash">Full SHA‑1 of the boot partition</string>
 </resources>

@@ -96,6 +96,7 @@ class MainActivity : AppCompatActivity() {
     private var activeSlot by mutableStateOf<String?>(null)
     private var viewedSlot by mutableStateOf<String?>(null)
     private var openRestoreList by mutableStateOf(false)
+    private var bootImages by mutableStateOf<Map<String, BootImageInfo>>(emptyMap())
     private var slotFlags by mutableStateOf<Map<String, Pair<Boolean?, Boolean?>>>(emptyMap())
     private var slotPartitions by mutableStateOf<Set<String>?>(null)
     private var checkingDevice by mutableStateOf(false)
@@ -496,7 +497,7 @@ class MainActivity : AppCompatActivity() {
             .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = contentBottom),
             horizontalAlignment = Alignment.CenterHorizontally) {
             Column(Modifier.widthIn(max = 560.dp).fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                verticalArrangement = Arrangement.spacedBy(if (currentTab == 0 && viewedSlot != null) 4.dp else 10.dp)) {
                 PageHeader(wallpaper.image != null) {
                     Text(when (currentTab) {
                         0 -> "XFLasher"
@@ -514,15 +515,15 @@ class MainActivity : AppCompatActivity() {
                             SlotDetails(detail)
                         } else {
                             Panel(title = getString(R.string.home_device)) {
-                                InfoRow(getString(R.string.device_model_label), tvDeviceModel)
+                                InfoRow(getString(R.string.home_model), tvDeviceModel)
                                 InfoRow(getString(R.string.system_version_label), tvSystemVersion)
                                 InfoRow(getString(R.string.kernel_version_label), tvKernel)
                                 InfoRow(getString(R.string.home_slot_suffix), activeSlot ?: "—")
                                 bootloaderType?.let { InfoRow("Bootloader", it) }
                                 InfoRow(getString(R.string.android_api_label), tvAndroidApi)
-                                InfoRow(getString(R.string.ui_system_architecture), tvArch)
+                                InfoRow(getString(R.string.home_arch), tvArch)
                                 InfoRow(getString(R.string.root_status_label), tvRootStatus)
-                                if (tvPartDir != "—") InfoRow(getString(R.string.partition_dir_label), tvPartDir)
+                                if (tvPartDir != "—") InfoRow(getString(R.string.home_partitions), tvPartDir)
                             }
                             for (suffix in listOf("_a", "_b")) {
                                 if (activeSlot != null || slotPartitions?.contains("boot$suffix") == true) {
@@ -651,26 +652,32 @@ class MainActivity : AppCompatActivity() {
                 Text(getString(R.string.home_slot_refresh), Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
             } else {
-                for (name in listOf("boot", "init_boot", "vendor_boot", "vendor_dlkm")) {
-                    val partition = "$name$suffix"
-                    val status = if (partition in partitions) partition else getString(R.string.ui_not_found_detail)
-                    InfoRow(name, status)
+                val boot = bootImages["boot$suffix"]
+                val init = bootImages["init_boot$suffix"]
+                val unknown = getString(R.string.slot_unknown)
+                InfoRow("Boot SHA‑1", boot?.sha1?.take(8) ?: unknown)
+                InfoRow("boot.img", boot?.format ?: unknown)
+                if ("init_boot$suffix" in partitions) InfoRow("init_boot.img", init?.format ?: unknown)
+                if ("vendor_dlkm$suffix" in partitions) InfoRow("vendor_dlkm", getString(R.string.ui_detected_detail))
+                if (detailed) {
+                    val flags = slotFlags[suffix]
+                    flags?.first?.let { InfoRow(getString(R.string.slot_bootable), flagText(it)) }
+                    flags?.second?.let { InfoRow(getString(R.string.slot_successful), flagText(it)) }
+                    if ("vendor_boot$suffix" in partitions) InfoRow("vendor_boot", "vendor_boot$suffix")
+                    boot?.sha1?.let { hash ->
+                        Text(getString(R.string.slot_full_hash), Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                        androidx.compose.foundation.text.selection.SelectionContainer {
+                            Text(hash, Modifier.padding(horizontal = 14.dp, vertical = 2.dp),
+                                fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, fontSize = 12.sp)
+                        }
+                    }
                 }
-            }
-            if (detailed) {
-                val flags = slotFlags[suffix]
-                InfoRow(getString(R.string.slot_bootable), flagText(flags?.first))
-                InfoRow(getString(R.string.slot_successful), flagText(flags?.second))
-                if (partitions != null) InfoRow(getString(R.string.partition_dir_label), tvPartDir)
             }
         }
     }
 
-    private fun flagText(value: Boolean?) = when (value) {
-        true -> getString(android.R.string.yes)
-        false -> getString(android.R.string.no)
-        null -> "—"
-    }
+    private fun flagText(value: Boolean) = getString(if (value) android.R.string.yes else android.R.string.no)
 
     @Composable
     private fun SlotDetails(suffix: String) {
@@ -678,8 +685,7 @@ class MainActivity : AppCompatActivity() {
         SlotPanel(suffix, detailed = true)
         val action = Modifier.fillMaxWidth()
         Text(getString(R.string.slot_action_notice), Modifier.padding(horizontal = 12.dp),
-            fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface,
-            style = MaterialTheme.typography.bodySmall)
+            fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, lineHeight = 17.sp)
         AppButton(getString(R.string.flash_center_title), { switchTab(1) }, action)
         AppButton(getString(R.string.backup_center_title), { switchTab(2) }, action)
         AppButton(getString(R.string.ui_restore), {
@@ -698,10 +704,10 @@ class MainActivity : AppCompatActivity() {
     private fun InfoRow(label: String, value: String) {
         val colors = MaterialTheme.colorScheme
         val compact = currentTab == 0
-        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = if (compact) 4.dp else 7.dp),
+        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = if (compact) 2.dp else 7.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(label, Modifier.weight(.42f), color = colors.onSurfaceVariant, fontSize = 13.sp)
-            Text(value, Modifier.weight(.58f), color = colors.onSurface, fontSize = 13.sp,
+            Text(label, Modifier.weight(if (compact) .37f else .42f), color = colors.onSurfaceVariant, fontSize = 13.sp, lineHeight = 17.sp)
+            Text(value, Modifier.weight(if (compact) .63f else .58f), color = colors.onSurface, fontSize = 13.sp, lineHeight = 17.sp,
                 textAlign = if (compact) androidx.compose.ui.text.style.TextAlign.Start else androidx.compose.ui.text.style.TextAlign.End)
         }
     }
@@ -1183,6 +1189,7 @@ class MainActivity : AppCompatActivity() {
                     checkingDevice = false
                     slotPartitions = null
                     slotFlags = emptyMap()
+                    bootImages = emptyMap()
                     bootloaderType = null
                     tvRootStatus = getString(R.string.ui_no_root)
                     tvSlotStatus = "—"
@@ -1195,6 +1202,9 @@ class MainActivity : AppCompatActivity() {
             val abi = if (Build.SUPPORTED_ABIS.isNotEmpty()) Build.SUPPORTED_ABIS[0] else "-"
             val summary = FlashManager.detectSummary()
             val partitions = readSlotPartitions(partDir)
+            val images = partitions.orEmpty()
+                .filter { it.startsWith("boot_") || it.startsWith("init_boot_") }
+                .associateWith { BootImageInfo.read(partDir, it) }
             val flags = if (slot == "_a" || slot == "_b") {
                 mapOf("_a" to readSlotFlags(0), "_b" to readSlotFlags(1))
             } else emptyMap()
@@ -1220,6 +1230,7 @@ class MainActivity : AppCompatActivity() {
                 if (slot in listOf("_a", "_b")) activeSlot = slot
                 slotPartitions = partitions
                 slotFlags = flags
+                bootImages = images
                 bootloaderType = bootType
                 tvRootStatus = rootVer
                 tvSlotStatus = if (slot.isNotEmpty()) "Slot ${slot.uppercase()} ($bootType)\n$abi" else "${getString(R.string.no_ab_slots)} ($bootType)\n$abi"

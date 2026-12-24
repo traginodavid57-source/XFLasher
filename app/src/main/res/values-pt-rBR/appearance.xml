@@ -15,5 +15,10 @@
     <string name="slot_bootable">Pode iniciar</string>
     <string name="slot_successful">Inicialização bem-sucedida</string>
     <string name="slot_check_kernel">Verificar versão do kernel</string>
-    <string name="slot_action_notice">Visualizar um slot não altera o destino. Confira a partição em Flash. O backup e a restauração usam o slot ativo.</string>
+    <string name="slot_action_notice">Confira o destino em Flash. O backup e a restauração usam o slot ativo.</string>
+    <string name="home_model">Modelo</string>
+    <string name="home_arch">Arquitetura</string>
+    <string name="home_partitions">Partições</string>
+    <string name="slot_unknown">Desconhecido</string>
+    <string name="slot_full_hash">SHA‑1 completo da partição boot</string>
 </resources>
