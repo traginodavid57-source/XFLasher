@@ -1,6 +1,6 @@
 # XFLasher · feature/miuix-theme
 
-Objetivo: cinco abas Compose, três estilos, três idiomas e fundos configuráveis. Sem alterar comandos, validação de partições ou confirmações de risco.
+Objetivo: seis abas Compose, três estilos, três idiomas e fundos configuráveis. Sem alterar comandos, validação de partições ou confirmações de risco.
 
 ## Base verificada
 - Claude 7f69c65 e ce530ac: Ajustes, oito preferências, restauração da aba, dois estilos e wallpaper privado. Mantidos SDK 36, workflow build.yml e exclusão de APKs.
@@ -89,3 +89,11 @@ Rollback: git revert --no-commit 5d5abfa..HEAD && git commit.
 ### Informações de boot nos slots
 - 8da6f04 compacta a Inicial e os detalhes. A atualização manual lê os cabeçalhos e a assinatura do primeiro conteúdo de boot e init_boot. O SHA-1 identifica a partição boot atual e pode diferir do hash original recuperado pelo Magisk. O card mostra 8 caracteres e os detalhes mostram o valor completo. Nenhuma escrita em partições.
 - Debug 51602704416, aapt2 e BootImageInfoTest.kt com cabeçalhos sintéticos passaram. Pendente conferir a leitura via root e o layout no aparelho A/B.
+
+## XFLasher 2.0
+- Base oficial sennamyb/XFLasher 4b79f21. O commit 1d7c07a integrou o controlador, motor, Inicial oficial, ferramentas e terminal. A navegação agora tem seis abas. Ajustes, temas, wallpapers e preferências continuam na implementação da branch. O build Debug 51685649788 passou nessa revisão.
+- c370e80 adicionou traduções, confirmações para filas, scripts e restauração bruta e verificação do binário nativo. O build 51686199039 falhou nas descrições das ferramentas. 914b5d1 corrigiu os tipos, reutilizou os switches e o seletor de idioma, traduziu as confirmações de imagem e ZIP e ampliou o teste de interface.
+- Verificações locais aprovadas em 914b5d1. Recursos aapt2, sintaxe do teste Python, cabeçalhos sintéticos de boot e compatibilidade com partições. O teste JVM bloqueia acesso ao shell. SHA-256 do binário confere com NativeBinary.kt.
+- Debug 914b5d1 compilado no Termux com SDK 36, Build Tools 36 e aapt2 local. APK íntegro, assinatura v2 verificada e SHA-256 do binário embarcado confirmado. Última revisão compilada 914b5d1.
+- Pendentes a matriz de emuladores, inspeção visual em hardware e revisão dos textos secundários e do terminal que ainda usam inglês como fallback em pt-BR. Sem operações reais em partições.
+- Para reverter a integração inteira, em uma árvore limpa na branch de desenvolvimento, execute `git revert --no-commit 9b55a07..HEAD` e revise antes de criar o commit. Se houver mudanças posteriores, limite o intervalo ao último commit desta integração.
