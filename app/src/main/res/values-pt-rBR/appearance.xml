@@ -11,4 +11,9 @@
     <string name="home_device">Dispositivo</string>
     <string name="home_slot_suffix">Sufixo do slot</string>
     <string name="home_slot_refresh">Atualize o estado do dispositivo para verificar as partições.</string>
+    <string name="home_view_slot">Visualizar</string>
+    <string name="slot_bootable">Pode iniciar</string>
+    <string name="slot_successful">Inicialização bem-sucedida</string>
+    <string name="slot_check_kernel">Verificar versão do kernel</string>
+    <string name="slot_action_notice">Visualizar um slot não altera o destino. Confira a partição em Flash. O backup e a restauração usam o slot ativo.</string>
 </resources>

@@ -11,4 +11,9 @@
     <string name="home_device">Device</string>
     <string name="home_slot_suffix">Slot suffix</string>
     <string name="home_slot_refresh">Refresh device status to check partitions.</string>
+    <string name="home_view_slot">View</string>
+    <string name="slot_bootable">Bootable</string>
+    <string name="slot_successful">Successful boot</string>
+    <string name="slot_check_kernel">Check kernel version</string>
+    <string name="slot_action_notice">Viewing a slot does not change the target. Check the destination in Flash. Backup and restore use the active slot.</string>
 </resources>

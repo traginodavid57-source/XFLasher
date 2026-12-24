@@ -11,4 +11,9 @@
     <string name="home_device">Perangkat</string>
     <string name="home_slot_suffix">Akhiran slot</string>
     <string name="home_slot_refresh">Segarkan status perangkat untuk memeriksa partisi.</string>
+    <string name="home_view_slot">Lihat</string>
+    <string name="slot_bootable">Dapat melakukan boot</string>
+    <string name="slot_successful">Boot berhasil</string>
+    <string name="slot_check_kernel">Periksa versi kernel</string>
+    <string name="slot_action_notice">Melihat slot tidak mengubah tujuan. Periksa tujuan di Flash. Pencadangan dan pemulihan menggunakan slot aktif.</string>
 </resources>
