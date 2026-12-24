@@ -4,10 +4,8 @@
 package com.xflasher.app.glass
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.draggable
-import androidx.compose.foundation.gestures.rememberDraggableState
-import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.foundation.layout.Box
@@ -123,36 +121,63 @@ fun LiquidSlider(
                 }
         }
 
-        // Keep the gesture coordinates fixed while the catalog thumb moves and expands.
-        val drag = rememberDraggableState { delta ->
-            with(dampedDragAnimation) { onDrag(IntSize.Zero, Offset(delta, 0f)) }
-        }
+        // Track the finger in the fixed track coordinates, including its last position on up.
         Box(
             Modifier.fillMaxWidth().height(48.dp)
-                .draggable(
-                    state = drag,
-                    orientation = Orientation.Horizontal,
-                    onDragStarted = { position ->
-                        with(dampedDragAnimation) { onDragStarted(position) }
-                        dampedDragAnimation.press()
-                    },
-                    onDragStopped = {
-                        with(dampedDragAnimation) { onDragStopped() }
-                        dampedDragAnimation.release()
-                    },
-                )
                 .pointerInput(dampedDragAnimation) {
-                        detectTapGestures { position ->
-                            val delta = (valueRange.endInclusive - valueRange.start) * (position.x / trackWidth)
-                            val targetValue =
-                                (if (isLtr) valueRange.start + delta
-                                else valueRange.endInclusive - delta)
-                                    .coerceIn(valueRange)
-                            dampedDragAnimation.animateToValue(targetValue)
-                            change(targetValue)
-                            finish()
+                    awaitEachGesture {
+                        val down = awaitFirstDown()
+                        val start = down.position
+                        val animation = dampedDragAnimation
+                        val thumb = animation.progress * trackWidth
+                        val onThumb = kotlin.math.abs(
+                            start.x - if (isLtr) thumb else trackWidth - thumb
+                        ) <= 20.dp.toPx()
+                        var dragging = false
+                        var lastX = start.x
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            val touch = event.changes.firstOrNull { it.id == down.id }
+                            if (touch == null || touch.isConsumed) {
+                                if (dragging) {
+                                    with(animation) { onDragCancelled() }
+                                    animation.release()
+                                }
+                                break
+                            }
+                            val dx = touch.position.x - start.x
+                            val dy = touch.position.y - start.y
+                            if (!dragging && kotlin.math.abs(dy) > viewConfiguration.touchSlop &&
+                                kotlin.math.abs(dy) > kotlin.math.abs(dx)) break
+                            if (!dragging && kotlin.math.abs(dx) > viewConfiguration.touchSlop) {
+                                dragging = true
+                                with(animation) { onDragStarted(start) }
+                                animation.press()
+                            }
+                            if (dragging) {
+                                val delta = touch.position.x - lastX
+                                lastX = touch.position.x
+                                with(animation) { onDrag(IntSize.Zero, Offset(delta, 0f)) }
+                                touch.consume()
+                            }
+                            if (!touch.pressed) {
+                                if (dragging) {
+                                    with(animation) { onDragStopped() }
+                                    animation.release()
+                                } else if (!onThumb) {
+                                    val fraction = (touch.position.x / trackWidth).coerceIn(0f, 1f)
+                                    val target = lerp(valueRange.start, valueRange.endInclusive,
+                                        if (isLtr) fraction else 1f - fraction)
+                                    animation.animateToValue(target)
+                                    change(target)
+                                    finish()
+                                    touch.consume()
+                                }
+                                break
+                            }
                         }
-                    },
+                    }
+                },
             contentAlignment = Alignment.CenterStart
         ) {
             Box(
