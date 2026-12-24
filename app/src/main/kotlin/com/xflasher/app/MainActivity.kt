@@ -634,7 +634,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     @Composable
-    private fun SlotPanel(suffix: String, detailed: Boolean = false) {
+    private fun SlotPanel(suffix: String, detailed: Boolean = false, kernelVersion: String? = null) {
         val partitions = slotPartitions
         Panel {
             Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp),
@@ -649,6 +649,7 @@ class MainActivity : AppCompatActivity() {
                 }
             }
             if (partitions == null) {
+                kernelVersion?.let { InfoRow(getString(R.string.kernel_version_label), it) }
                 Text(getString(R.string.home_slot_refresh), Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
             } else {
@@ -656,6 +657,7 @@ class MainActivity : AppCompatActivity() {
                 val init = bootImages["init_boot$suffix"]
                 val unknown = getString(R.string.slot_unknown)
                 InfoRow("Boot SHA‑1", boot?.sha1?.take(8) ?: unknown)
+                kernelVersion?.let { InfoRow(getString(R.string.kernel_version_label), it) }
                 InfoRow("boot.img", boot?.format ?: unknown)
                 if ("init_boot$suffix" in partitions) InfoRow("init_boot.img", init?.format ?: unknown)
                 if ("vendor_dlkm$suffix" in partitions) InfoRow("vendor_dlkm", getString(R.string.ui_detected_detail))
@@ -682,7 +684,11 @@ class MainActivity : AppCompatActivity() {
     @Composable
     private fun SlotDetails(suffix: String) {
         var showKernel by remember(suffix) { mutableStateOf(false) }
-        SlotPanel(suffix, detailed = true)
+        SlotPanel(
+            suffix,
+            detailed = true,
+            kernelVersion = tvKernel.takeIf { showKernel && suffix == activeSlot },
+        )
         val action = Modifier.fillMaxWidth()
         Text(getString(R.string.slot_action_notice), Modifier.padding(horizontal = 12.dp),
             fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, lineHeight = 17.sp)
@@ -694,7 +700,6 @@ class MainActivity : AppCompatActivity() {
         }, action)
         if (suffix == activeSlot) {
             AppButton(getString(R.string.slot_check_kernel), { showKernel = !showKernel }, action)
-            if (showKernel) Panel { InfoRow(getString(R.string.kernel_version_label), tvKernel) }
         }
         AppButton(getString(R.string.ui_refresh_device_status), ::checkDeviceAndRoot, action, enabled = !checkingDevice)
         AppButton(getString(R.string.back), { viewedSlot = null }, action)
