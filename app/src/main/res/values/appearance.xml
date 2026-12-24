@@ -8,4 +8,7 @@
     <string name="optical_effects_summary">Blur in the Miuix style on Android 12 and later</string>
     <string name="wallpaper_category">Wallpaper</string>
     <string name="nav_settings_short">Settings</string>
+    <string name="home_device">Device</string>
+    <string name="home_slot_suffix">Slot suffix</string>
+    <string name="home_slot_refresh">Refresh device status to check partitions.</string>
 </resources>

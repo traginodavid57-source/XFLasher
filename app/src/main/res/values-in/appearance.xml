@@ -8,4 +8,7 @@
     <string name="optical_effects_summary">Efek buram pada gaya Miuix di Android 12 atau lebih baru</string>
     <string name="wallpaper_category">Wallpaper</string>
     <string name="nav_settings_short">Setelan</string>
+    <string name="home_device">Perangkat</string>
+    <string name="home_slot_suffix">Akhiran slot</string>
+    <string name="home_slot_refresh">Segarkan status perangkat untuk memeriksa partisi.</string>
 </resources>

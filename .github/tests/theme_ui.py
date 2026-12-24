@@ -164,6 +164,8 @@ def check_wallpaper():
 def check():
     launch()
     shot('home')
+    locate('Device')
+    locate('Slot suffix')
     locate('Root status')
     for i, title in enumerate(['Flash Center', 'Backup Center', 'About XFLasher', 'Appearance'], 1):
         tab(i)

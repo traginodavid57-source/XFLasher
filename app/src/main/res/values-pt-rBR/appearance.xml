@@ -8,4 +8,7 @@
     <string name="optical_effects_summary">Desfoque no estilo Miuix a partir do Android 12</string>
     <string name="wallpaper_category">Papel de parede</string>
     <string name="nav_settings_short">Ajustes</string>
+    <string name="home_device">Dispositivo</string>
+    <string name="home_slot_suffix">Sufixo do slot</string>
+    <string name="home_slot_refresh">Atualize o estado do dispositivo para verificar as partições.</string>
 </resources>
