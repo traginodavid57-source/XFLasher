@@ -5,7 +5,7 @@
     <string name="mode_light">Light</string>
     <string name="mode_dark">Dark</string>
     <string name="optical_effects">Glass effects</string>
-    <string name="optical_effects_summary">Applies to Liquid Glass on Android 12 and later</string>
+    <string name="optical_effects_summary">Blur in the Miuix style on Android 12 and later</string>
     <string name="wallpaper_category">Wallpaper</string>
     <string name="nav_settings_short">Settings</string>
 </resources>

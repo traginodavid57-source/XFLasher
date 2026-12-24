@@ -51,7 +51,7 @@ internal class Appearance(private val prefs: SharedPreferences) {
         private set
     val dark: Boolean
         @Composable get() = mode == ColorMode.DARK || (mode == ColorMode.AUTO && isSystemInDarkTheme())
-    val glass get() = style == UiStyle.GLASS && effects && Build.VERSION.SDK_INT >= 31
+    val glass get() = style == UiStyle.GLASS && Build.VERSION.SDK_INT >= 31
 
     fun selectStyle(value: UiStyle) {
         style = value

@@ -175,12 +175,13 @@ def check():
             tab(i)
             locate(title)
             shot(f'{key}-{i}')
-    tap('Glass effects')
-    assert prefs()['liquid_glass'] == 'false'
-    shot('effects-off')
-    tap('Glass effects')
+        if key == 'MIUIX':
+            tap('Glass effects')
+            assert prefs()['liquid_glass'] == 'false'
+        if key == 'GLASS':
+            assert all(node.get('text') != 'Glass effects' for node in nodes())
     tap('Terminal font size')
-    expected = {'liquid_glass': 'true', 'terminal_font_size': '13',
+    expected = {'liquid_glass': 'false', 'terminal_font_size': '13',
                 'ui_style': 'GLASS', 'color_mode': 'AUTO'}
     for label, key, default in (
         ('Keep screen on while flashing', 'keep_screen_on', True),

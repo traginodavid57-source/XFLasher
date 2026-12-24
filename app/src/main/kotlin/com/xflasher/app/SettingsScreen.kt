@@ -63,12 +63,14 @@ internal fun SettingsScreen(
                 ChoiceRow(stringResource(R.string.mode_title), ColorMode.entries.map { stringResource(it.title) }, appearance.mode.ordinal) {
                     appearance.selectMode(ColorMode.entries[it])
                 }
-                ToggleRow(
-                    stringResource(R.string.optical_effects),
-                    stringResource(R.string.optical_effects_summary),
-                    appearance.effects,
-                    appearance::enableEffects,
-                )
+                if (appearance.style == UiStyle.MIUIX) {
+                    ToggleRow(
+                        stringResource(R.string.optical_effects),
+                        stringResource(R.string.optical_effects_summary),
+                        appearance.effects,
+                        appearance::enableEffects,
+                    )
+                }
                 SettingRow(stringResource(R.string.ui_terminal_font_size), "${fontSize}sp", onClick = {
                     fontSize = when (fontSize) { 11 -> 13; 13 -> 15; else -> 11 }
                     prefs.edit().putInt("terminal_font_size", fontSize).apply()
