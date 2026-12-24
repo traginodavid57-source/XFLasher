@@ -4,18 +4,10 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsDraggedAsState
-import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.size
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.ui.draw.scale
 import com.kyant.backdrop.backdrops.rememberCanvasBackdrop
-import com.kyant.backdrop.drawBackdrop
-import com.kyant.backdrop.effects.blur
-import com.kyant.backdrop.effects.lens
-import com.kyant.shapes.Capsule
+import com.xflasher.app.glass.LiquidSlider
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.dp
 import androidx.compose.material3.*
@@ -148,9 +140,9 @@ internal fun AppButton(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun AppSlider(
+    label: String,
     value: Float,
     onValueChange: (Float) -> Unit,
     valueRange: ClosedFloatingPointRange<Float>,
@@ -162,28 +154,14 @@ internal fun AppSlider(
     } else if (appearance.glass) {
         val colors = MaterialTheme.colorScheme
         val backdrop = LocalPanelBackdrop.current ?: rememberCanvasBackdrop { drawRect(colors.background) }
-        val interaction = remember { MutableInteractionSource() }
-        val pressed by interaction.collectIsPressedAsState()
-        val dragged by interaction.collectIsDraggedAsState()
-        val progress by animateFloatAsState(if (pressed || dragged) 1f else 0f, label = "Glass thumb")
-        Slider(
-            value = value,
+        LiquidSlider(
+            value = { value },
             onValueChange = onValueChange,
-            valueRange = valueRange,
             onValueChangeFinished = onValueChangeFinished,
-            interactionSource = interaction,
-            thumb = {
-                Box(Modifier.size(34.dp, 22.dp).scale(1f + .15f * progress).drawBackdrop(
-                    backdrop = backdrop,
-                    shape = { Capsule() },
-                    effects = {
-                        blur(5.dp.toPx() * (1f - progress))
-                        lens(10.dp.toPx() * progress, 14.dp.toPx() * progress,
-                            chromaticAberration = true)
-                    },
-                    onDrawSurface = { drawRect(colors.primary.copy(alpha = .88f - .38f * progress)) },
-                ))
-            },
+            valueRange = valueRange,
+            visibilityThreshold = (valueRange.endInclusive - valueRange.start) * 0.0001f,
+            backdrop = backdrop,
+            modifier = Modifier.semantics { contentDescription = label },
         )
     } else {
         Slider(value, onValueChange, valueRange = valueRange, onValueChangeFinished = onValueChangeFinished)

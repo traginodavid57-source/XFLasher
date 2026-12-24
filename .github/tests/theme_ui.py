@@ -129,19 +129,29 @@ def check_wallpaper():
     shot('preview')
     sliders = [n for n in nodes() if n.get('class') == 'android.widget.SeekBar']
     assert len(sliders) == 2
-    for n in sliders:
+    for index, n in enumerate(sliders):
         x, y, r, b = map(int, re.findall(r'\d+', n.get('bounds')))
         assert 100 < (y+b)//2 < 1300
-        shell('input', 'swipe', (x+r)//2, (y+b)//2, x+(r-x)//4, (y+b)//2, 400)
+        center = (y+b)//2
+        if index == 0:
+            # Start on the catalog thumb at the default dim level.
+            shell('input', 'swipe', x+int((r-x)*0.55/0.9), center, x+(r-x)//4, center, 400)
+        else:
+            # The catalog track uses a tap to jump to a new value.
+            shell('input', 'tap', x+(r-x)//4, center)
+        time.sleep(1)
     shot('blur')
-    assert 0 < float(prefs()['wallpaper_dim']) < 0.5
-    assert float(prefs()['wallpaper_blur']) > 0
+    saved = prefs()
+    assert 0.15 < float(saved['wallpaper_dim']) < 0.30, saved
+    assert 5 < float(saved['wallpaper_blur']) < 7, saved
     tab(0)
     shot('wallpaper-home')
     tab(4)
     shell('am', 'force-stop', PKG)
     launch()
     shot('wallpaper-restart')
+    for key in ('wallpaper_dim', 'wallpaper_blur'):
+        assert prefs()[key] == saved[key]
     tab(4)
     tap('Reset', scroll=True)
     assert float(prefs()['wallpaper_blur']) == 0
