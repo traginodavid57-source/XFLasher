@@ -1,5 +1,7 @@
 package com.xflasher.app.ui
 
+import com.xflasher.app.R
+
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.BorderStroke
@@ -42,6 +44,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -142,7 +145,7 @@ fun ScreenHeader(
 }
 
 object LangText {
-    fun back() = com.xflasher.app.Lang.t("Back", "Kembali")
+    fun back() = com.xflasher.app.Lang.string(R.string.back)
 }
 
 @Composable
@@ -239,6 +242,31 @@ fun StatusChip(
         maxLines = 1,
         overflow = TextOverflow.Ellipsis
     )
+}
+
+@Composable
+internal fun ConfirmedAction(
+    text: String,
+    message: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var confirm by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    PrimaryAction(text, { confirm = true }, modifier, enabled)
+    if (confirm) {
+        ConfirmDialog(
+            title = text,
+            message = message,
+            confirmLabel = text,
+            onConfirm = {
+                confirm = false
+                onClick()
+            },
+            onDismiss = { confirm = false },
+            danger = true,
+        )
+    }
 }
 
 @Composable
@@ -823,7 +851,7 @@ fun ConfirmDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
     danger: Boolean = false,
-    dismissLabel: String = com.xflasher.app.Lang.t("Cancel", "Batal")
+    dismissLabel: String = com.xflasher.app.Lang.string(R.string.v2_cancel)
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,

@@ -123,9 +123,9 @@ object FlashManager {
                 else -> ""
             }
             val statusTag = if (detected) {
-                Lang.t(" • Detected", " • Terdeteksi")
+                Lang.string(R.string.ui_detected)
             } else {
-                Lang.t(" • Not found", " • Tidak ditemukan")
+                Lang.string(R.string.ui_not_found)
             }
 
             result.add(
@@ -145,11 +145,11 @@ object FlashManager {
         val bootloader = when {
             found.any { it.startsWith("lk") } -> "MediaTek (lk)"
             found.any { it.startsWith("abl") || it.startsWith("xbl") } -> "Qualcomm (abl/xbl)"
-            else -> Lang.t("Not detected", "Tidak terdeteksi")
+            else -> Lang.string(R.string.ui_not_detected)
         }
-        val prefix = Lang.t("Detected", "Terdeteksi")
-        val none = Lang.t("none", "tidak ada")
-        val blLabel = Lang.t("Bootloader", "Bootloader")
+        val prefix = Lang.string(R.string.v2_detected)
+        val none = Lang.string(R.string.v2_none)
+        val blLabel = Lang.string(R.string.ui_bootloader)
         return "$prefix (${found.size}): ${found.joinToString(", ").ifEmpty { none }}\n$blLabel: $bootloader"
     }
 
@@ -209,15 +209,15 @@ object BackupManager {
                 val l = line.trim()
                 if (l.startsWith("ORANGEFOX:")) {
                     detectedName = "OrangeFox"
-                    detectedBy = Lang.t("Property ro.orangefox.version", "Properti ro.orangefox.version")
+                    detectedBy = Lang.string(R.string.ui_property_ro_orangefox_version)
                     break
                 } else if (l.startsWith("PBRP:")) {
                     detectedName = "PBRP"
-                    detectedBy = Lang.t("Property ro.pbrp.version", "Properti ro.pbrp.version")
+                    detectedBy = Lang.string(R.string.ui_property_ro_pbrp_version)
                     break
                 } else if (l.startsWith("TWRP:")) {
                     detectedName = "TWRP"
-                    detectedBy = Lang.t("Property ro.twrp.version", "Properti ro.twrp.version")
+                    detectedBy = Lang.string(R.string.ui_property_ro_twrp_version)
                     break
                 }
             }
@@ -265,12 +265,12 @@ object BackupManager {
                 l.contains("TWRP", true) -> "TWRP"
                 else -> ""
             }
-            if (detectedName.isNotEmpty()) detectedBy = Lang.t("Recovery log", "Log recovery")
+            if (detectedName.isNotEmpty()) detectedBy = Lang.string(R.string.ui_recovery_log)
         }
 
         if (detectedName.isEmpty()) {
-            detectedName = Lang.t("No Custom Recovery (Stock)", "Tanpa custom recovery (stock)")
-            detectedBy = Lang.t("No recovery signature detected", "Ciri recovery tidak ditemukan")
+            detectedName = Lang.string(R.string.ui_no_custom_recovery_stock)
+            detectedBy = Lang.string(R.string.ui_no_recovery_signature_detected)
             isCustom = false
         }
 
@@ -320,7 +320,7 @@ object BackupManager {
                         folderName = folderName,
                         fullPath = folder,
                         partitions = parts,
-                        recoveryType = Lang.t("Standard Backup", "Backup standar"),
+                        recoveryType = Lang.string(R.string.ui_standard_backup),
                         isStandardBackup = true
                     )
                 )

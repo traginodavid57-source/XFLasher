@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import com.xflasher.app.AppController
 import com.xflasher.app.FlashSection
 import com.xflasher.app.Lang
+import com.xflasher.app.R
 import com.xflasher.app.core.HeaderSanity
 import kotlinx.coroutines.launch
 
@@ -96,11 +97,8 @@ fun FlashScreen(controller: AppController) {
     ) {
         item {
             ScreenHeader(
-                title = Lang.t("Flash", "Flash"),
-                subtitle = Lang.t(
-                    "Write partition images and install AnyKernel packages",
-                    "Tulis image ke partisi dan pasang paket AnyKernel"
-                )
+                title = Lang.string(R.string.v2_flash),
+                subtitle = Lang.string(R.string.v2_write_partition_images_and_install_anykernel_packages)
             )
         }
 
@@ -113,7 +111,7 @@ fun FlashScreen(controller: AppController) {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     MuiTab(
-                        text = Lang.t("Image", "Image"),
+                        text = Lang.string(R.string.v2_image),
                         selected = controller.flashSection == FlashSection.IMAGE,
                         onClick = { controller.flashSection = FlashSection.IMAGE }
                     )
@@ -123,13 +121,13 @@ fun FlashScreen(controller: AppController) {
                         onClick = { controller.flashSection = FlashSection.ZIP }
                     )
                     MuiTab(
-                        text = Lang.t("Queue", "Antrean"),
+                        text = Lang.string(R.string.v2_queue),
                         selected = controller.flashSection == FlashSection.QUEUE,
                         onClick = { controller.flashSection = FlashSection.QUEUE },
                         badge = controller.queue.size.takeIf { it > 0 }?.toString()
                     )
                     MuiTab(
-                        text = Lang.t("Profiles", "Profil"),
+                        text = Lang.string(R.string.v2_profiles),
                         selected = controller.flashSection == FlashSection.PROFILES,
                         onClick = { controller.flashSection = FlashSection.PROFILES }
                     )
@@ -142,30 +140,30 @@ fun FlashScreen(controller: AppController) {
             FlashSection.IMAGE -> {
                 item {
                     Panel {
-                        PanelHeader(title = Lang.t("File & target", "Berkas & partisi tujuan"))
+                        PanelHeader(title = Lang.string(R.string.v2_file_target))
                         Spacer(Modifier.height(8.dp))
                         val file = controller.selectedImage
-                        SectionLabel(Lang.t("Source image", "Image sumber"))
+                        SectionLabel(Lang.string(R.string.v2_source_image))
                         if (file == null) {
                             Spacer(Modifier.height(4.dp))
                             Text(
-                                text = Lang.t("No .img file selected yet.", "Belum ada file .img dipilih."),
+                                text = Lang.string(R.string.v2_no_img_file_selected_yet),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         } else {
                             Spacer(Modifier.height(2.dp))
-                            KeyValueRow(Lang.t("File", "File"), file.name, mono = true)
-                            KeyValueRow(Lang.t("Size", "Ukuran"), formatBytes(file.length()))
+                            KeyValueRow(Lang.string(R.string.v2_file), file.name, mono = true)
+                            KeyValueRow(Lang.string(R.string.v2_size), formatBytes(file.length()))
                             KeyValueRow(
-                                Lang.t("Detected header", "Header dikenali"),
+                                Lang.string(R.string.v2_detected_header),
                                 controller.detectedImageHeader.ifBlank { "-" },
                                 mono = true
                             )
                         }
                         Spacer(Modifier.height(8.dp))
                         SecondaryAction(
-                            text = Lang.t("Select .img file", "Pilih file .img"),
+                            text = Lang.string(R.string.v2_select_img_file),
                             onClick = { imagePicker.launch("*/*") },
                             modifier = Modifier.fillMaxWidth()
                         )
@@ -177,7 +175,7 @@ fun FlashScreen(controller: AppController) {
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            SectionLabel(Lang.t("Target partition", "Partisi tujuan"))
+                            SectionLabel(Lang.string(R.string.v2_target_partition))
                             if (controller.selectedPartition.isNotBlank()) {
                                 StatusChip(
                                     text = controller.selectedPartition.uppercase(),
@@ -188,7 +186,7 @@ fun FlashScreen(controller: AppController) {
                         Spacer(Modifier.height(4.dp))
                         Text(
                             text = controller.selectedPartition.ifBlank {
-                                Lang.t("No target partition selected.", "Belum ada partisi tujuan dipilih.")
+                                Lang.string(R.string.v2_no_target_partition_selected)
                             },
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurface,
@@ -196,7 +194,7 @@ fun FlashScreen(controller: AppController) {
                         )
                         Spacer(Modifier.height(8.dp))
                         SecondaryAction(
-                            text = Lang.t("Choose partition", "Pilih partisi"),
+                            text = Lang.string(R.string.v2_choose_partition),
                             onClick = { showPartitionPicker = true },
                             modifier = Modifier.fillMaxWidth()
                         )
@@ -211,14 +209,8 @@ fun FlashScreen(controller: AppController) {
                             )
                             if (!sanity.ok) {
                                 SwitchRow(
-                                    title = Lang.t(
-                                        "Force header mismatch",
-                                        "Paksa tulis walau header tidak cocok"
-                                    ),
-                                    subtitle = Lang.t(
-                                        "Only enable if you are sure this image belongs to the device",
-                                        "Aktifkan hanya jika yakin image ini untuk perangkat tersebut"
-                                    ),
+                                    title = Lang.string(R.string.v2_force_header_mismatch),
+                                    subtitle = Lang.string(R.string.v2_only_enable_if_you_are_sure_this_image_belongs_to_the_d),
                                     checked = controller.optForceHeader,
                                     onCheckedChange = { controller.optForceHeader = it }
                                 )
@@ -229,50 +221,41 @@ fun FlashScreen(controller: AppController) {
 
                 item {
                     Panel {
-                        PanelHeader(title = Lang.t("Flash options", "Opsi flash"))
+                        PanelHeader(title = Lang.string(R.string.v2_flash_options))
                         Spacer(Modifier.height(2.dp))
                         SwitchRow(
-                            title = Lang.t("Verify after write", "Verifikasi setelah ditulis"),
-                            subtitle = Lang.t("Read back and compare SHA256", "Baca ulang dan bandingkan SHA256"),
+                            title = Lang.string(R.string.v2_verify_after_write),
+                            subtitle = Lang.string(R.string.v2_read_back_and_compare_sha256),
                             checked = controller.optVerify,
                             onCheckedChange = { controller.optVerify = it }
                         )
                         SwitchRow(
-                            title = Lang.t("Auto-backup before flash", "Backup otomatis sebelum menulis"),
-                            subtitle = Lang.t(
-                                "Save current partition contents to /sdcard/XFLasher_auto_backups",
-                                "Simpan isi partisi saat ini ke /sdcard/XFLasher_auto_backups"
-                            ),
+                            title = Lang.string(R.string.v2_auto_backup_before_flash),
+                            subtitle = Lang.string(R.string.v2_save_current_partition_contents_to_sdcard_xflasher_auto),
                             checked = controller.optAutoBackup,
-                            onCheckedChange = { controller.optAutoBackup = it }
+                            onCheckedChange = { controller.setBoolPref("auto_backup", it) }
                         )
                         SwitchRow(
-                            title = Lang.t("Expand sparse image", "Uraikan sparse image"),
-                            subtitle = Lang.t(
-                                "Convert sparse image to its full size before writing",
-                                "Ubah sparse image ke ukuran penuh sebelum ditulis"
-                            ),
+                            title = Lang.string(R.string.v2_expand_sparse_image),
+                            subtitle = Lang.string(R.string.v2_convert_sparse_image_to_its_full_size_before_writing),
                             checked = controller.optSparse,
                             onCheckedChange = { controller.optSparse = it }
                         )
                         SwitchRow(
-                            title = Lang.t("Decompress source", "Ekstrak file terkompresi"),
-                            subtitle = Lang.t("Supports gzip, lz4, zstd, xz, bzip2", "Mendukung gzip, lz4, zstd, xz, bzip2"),
+                            title = Lang.string(R.string.v2_decompress_source),
+                            subtitle = Lang.string(R.string.v2_supports_gzip_lz4_zstd_xz_bzip2),
                             checked = controller.optDecompress,
                             onCheckedChange = { controller.optDecompress = it }
                         )
                         SwitchRow(
-                            title = Lang.t("Target inactive slot", "Tulis ke slot nonaktif"),
-                            subtitle = Lang.t("Write image to the other A/B slot", "Tulis image ke slot A/B lainnya"),
+                            title = Lang.string(R.string.v2_target_inactive_slot),
+                            subtitle = Lang.string(R.string.v2_write_image_to_the_other_a_b_slot),
                             checked = controller.optInactiveSlot,
                             onCheckedChange = { controller.optInactiveSlot = it }
                         )
                         SwitchRow(
-                            title = Lang.t("Force oversize write", "Paksa tulis walau terlalu besar"),
-                            subtitle = Lang.t(
-                                "Ignore partition size limit (advanced)",
-                                "Abaikan batas ukuran partisi (lanjutan)"
-                            ),
+                            title = Lang.string(R.string.v2_force_oversize_write),
+                            subtitle = Lang.string(R.string.v2_ignore_partition_size_limit_advanced),
                             checked = controller.optForceOversize,
                             onCheckedChange = { controller.optForceOversize = it }
                         )
@@ -281,7 +264,7 @@ fun FlashScreen(controller: AppController) {
 
                 item {
                     Panel {
-                        PanelHeader(title = Lang.t("Run", "Jalankan"))
+                        PanelHeader(title = Lang.string(R.string.v2_run))
                         Spacer(Modifier.height(8.dp))
                         val partition = controller.selectedPartition.trim()
                         val ready = controller.selectedImage != null && partition.isNotBlank()
@@ -289,7 +272,7 @@ fun FlashScreen(controller: AppController) {
                             text = if (partition.isNotBlank()) {
                                 Lang.t("Write to ${partition.uppercase()}", "Tulis ke ${partition.uppercase()}")
                             } else {
-                                Lang.t("Write image", "Tulis image")
+                                Lang.string(R.string.v2_write_image)
                             },
                             onClick = { showConfirmImage = true },
                             enabled = ready,
@@ -297,14 +280,14 @@ fun FlashScreen(controller: AppController) {
                         )
                         Spacer(Modifier.height(8.dp))
                         SecondaryAction(
-                            text = Lang.t("Simulate without writing", "Simulasi tanpa menulis"),
+                            text = Lang.string(R.string.v2_simulate_without_writing),
                             onClick = { controller.startFlashImage(true) },
                             enabled = ready,
                             modifier = Modifier.fillMaxWidth()
                         )
                         Spacer(Modifier.height(8.dp))
                         SecondaryAction(
-                            text = Lang.t("Add to queue", "Tambah ke antrean"),
+                            text = Lang.string(R.string.v2_add_to_queue),
                             onClick = { controller.addCurrentSelectionToQueue("auto", headerCheck = true) },
                             enabled = ready,
                             modifier = Modifier.fillMaxWidth()
@@ -325,26 +308,26 @@ fun FlashScreen(controller: AppController) {
             FlashSection.ZIP -> {
                 item {
                     Panel {
-                        PanelHeader(title = Lang.t("AnyKernel package", "Paket AnyKernel"))
+                        PanelHeader(title = Lang.string(R.string.v2_anykernel_package))
                         Spacer(Modifier.height(8.dp))
                         val file = controller.selectedZip
                         if (file == null) {
                             Text(
-                                text = Lang.t("No .zip file selected yet.", "Belum ada file .zip dipilih."),
+                                text = Lang.string(R.string.v2_no_zip_file_selected_yet),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         } else {
-                            KeyValueRow(Lang.t("File", "File"), file.name, mono = true)
-                            KeyValueRow(Lang.t("Size", "Ukuran"), formatBytes(file.length()))
-                            KeyValueRow(Lang.t("Entries", "Jumlah entri"), controller.zipEntryCount.toString())
+                            KeyValueRow(Lang.string(R.string.v2_file), file.name, mono = true)
+                            KeyValueRow(Lang.string(R.string.v2_size), formatBytes(file.length()))
+                            KeyValueRow(Lang.string(R.string.v2_entries), controller.zipEntryCount.toString())
                             if (controller.zipEntryCount > 0) {
                                 Spacer(Modifier.height(6.dp))
                                 StatusChip(
                                     text = if (controller.zipIsAnyKernel) {
-                                        Lang.t("AnyKernel3 detected", "AnyKernel3 terdeteksi")
+                                        Lang.string(R.string.v2_anykernel3_detected)
                                     } else {
-                                        Lang.t("update-binary not found", "update-binary tidak ditemukan")
+                                        Lang.string(R.string.v2_update_binary_not_found)
                                     },
                                     color = if (controller.zipIsAnyKernel) StatusOk else StatusWarn
                                 )
@@ -352,7 +335,7 @@ fun FlashScreen(controller: AppController) {
                         }
                         Spacer(Modifier.height(8.dp))
                         SecondaryAction(
-                            text = Lang.t("Select .zip file", "Pilih file .zip"),
+                            text = Lang.string(R.string.v2_select_zip_file),
                             onClick = { zipPicker.launch("*/*") },
                             modifier = Modifier.fillMaxWidth()
                         )
@@ -446,7 +429,7 @@ fun FlashScreen(controller: AppController) {
                                         ) {
                                             Icon(
                                                 imageVector = Icons.Outlined.Delete,
-                                                contentDescription = Lang.t("Remove", "Hapus"),
+                                                contentDescription = Lang.string(R.string.ui_remove),
                                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                                 modifier = Modifier.size(18.dp)
                                             )
@@ -502,8 +485,9 @@ fun FlashScreen(controller: AppController) {
                             )
                         }
                         Spacer(Modifier.height(8.dp))
-                        PrimaryAction(
-                            text = Lang.t("Run queue", "Jalankan antrean"),
+                        ConfirmedAction(
+                            text = Lang.string(R.string.v2_run_queue),
+                            message = Lang.string(R.string.v2_queue_warn),
                             onClick = { controller.runQueue() },
                             enabled = controller.queue.isNotEmpty(),
                             modifier = Modifier.fillMaxWidth()
@@ -657,10 +641,7 @@ fun FlashScreen(controller: AppController) {
             text = {
                 Column {
                     Text(
-                        text = Lang.t(
-                            "Detected partitions are listed first. You can also type a custom partition name.",
-                            "Partisi yang terdeteksi ditampilkan paling atas. Kamu juga bisa mengetik nama partisi sendiri."
-                        ),
+                        text = Lang.string(R.string.v2_detected_partitions_are_listed_first_you_can_also_type_),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -686,23 +667,23 @@ fun FlashScreen(controller: AppController) {
                     XFTextField(
                         value = customPartition,
                         onValueChange = { customPartition = it },
-                        label = Lang.t("Custom partition name", "Nama partisi kustom")
+                        label = Lang.string(R.string.v2_custom_partition_name)
                     )
                     Spacer(Modifier.height(8.dp))
                     SecondaryAction(
-                        text = Lang.t("Use custom partition", "Pakai nama ini"),
+                        text = Lang.string(R.string.v2_use_custom_partition),
                         onClick = {
                             controller.selectedPartition = customPartition.trim()
                             showPartitionPicker = false
                         },
-                        enabled = customPartition.isNotBlank(),
+                        enabled = customPartition.trim().matches(Regex("[a-zA-Z0-9_][a-zA-Z0-9_.-]*")),
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
             },
             confirmButton = {
                 TextButton(onClick = { showPartitionPicker = false }) {
-                    Text(Lang.t("Close", "Tutup"))
+                    Text(Lang.string(R.string.v2_close))
                 }
             }
         )
@@ -717,7 +698,7 @@ fun FlashScreen(controller: AppController) {
                 "File: ${file?.name ?: "-"}\nSize: ${formatBytes(file?.length() ?: 0L)}\n\nMake sure the image matches this device and partition.",
                 "File: ${file?.name ?: "-"}\nUkuran: ${formatBytes(file?.length() ?: 0L)}\n\nPastikan image sesuai dengan perangkat dan partisi tujuan."
             ),
-            confirmLabel = Lang.t("Flash now", "Tulis sekarang"),
+            confirmLabel = Lang.string(R.string.v2_flash_now),
             onConfirm = {
                 showConfirmImage = false
                 controller.startFlashImage(false)
@@ -730,12 +711,12 @@ fun FlashScreen(controller: AppController) {
     if (showConfirmZip) {
         val file = controller.selectedZip
         ConfirmDialog(
-            title = Lang.t("Install AnyKernel package?", "Pasang paket AnyKernel?"),
+            title = Lang.string(R.string.v2_install_anykernel_package_question),
             message = Lang.t(
                 "File: ${file?.name ?: "-"}\n\nThe update-binary script inside the ZIP will run as root and patch the target partition automatically.",
                 "File: ${file?.name ?: "-"}\n\nSkrip update-binary di dalam ZIP akan dijalankan sebagai root dan memilih partisi tujuan secara otomatis."
             ),
-            confirmLabel = Lang.t("Install now", "Pasang sekarang"),
+            confirmLabel = Lang.string(R.string.v2_install_now),
             onConfirm = {
                 showConfirmZip = false
                 controller.startFlashAnyKernel()

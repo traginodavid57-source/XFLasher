@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.xflasher.app.AppController
 import com.xflasher.app.Lang
+import com.xflasher.app.R
 import com.xflasher.app.core.UpdateChecker
 
 @Composable
@@ -27,14 +28,14 @@ fun AboutScreen(controller: AppController) {
     ) {
         item {
             ScreenHeader(
-                title = Lang.t("About XFLasher", "Tentang XFLasher"),
-                subtitle = Lang.t("Version 2.0 (build 20)", "Versi 2.0 (build 20)")
+                title = Lang.string(R.string.v2_about_xflasher),
+                subtitle = Lang.string(R.string.v2_version_2_0_build_20)
             )
         }
 
         item {
             Panel {
-                SectionLabel(Lang.t("What XFLasher does", "Fungsi XFLasher"))
+                SectionLabel(Lang.string(R.string.v2_what_xflasher_does))
                 Spacer(Modifier.height(6.dp))
                 Text(
                     text = Lang.t(
@@ -73,21 +74,21 @@ fun AboutScreen(controller: AppController) {
                     )
                 )
                 KeyValueRow(
-                    Lang.t("Dynamic partitions", "Partisi dinamis"),
+                    Lang.string(R.string.v2_dynamic_partitions),
                     Lang.t(
                         "lpdump, metadata backup, live resize, repack plan",
                         "lpdump, backup metadata, ubah ukuran langsung, rencana pembuatan ulang"
                     )
                 )
                 KeyValueRow(
-                    Lang.t("Safety", "Keamanan"),
+                    Lang.string(R.string.v2_safety),
                     Lang.t(
                         "Header sanity check, verification, boot watchdog",
                         "Cek header, verifikasi, watchdog boot"
                     )
                 )
                 KeyValueRow(
-                    Lang.t("Diagnostics", "Diagnostik"),
+                    Lang.string(R.string.v2_diagnostics),
                     Lang.t(
                         "History, log files, SHA verification, tool availability check",
                         "Riwayat, file log, verifikasi SHA, cek ketersediaan tool"
@@ -98,7 +99,7 @@ fun AboutScreen(controller: AppController) {
 
         item {
             Panel {
-                SectionLabel(Lang.t("Updates", "Pembaruan"))
+                SectionLabel(Lang.string(R.string.v2_updates))
                 Spacer(Modifier.height(6.dp))
                 if (controller.updateLoading) {
                     LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
@@ -163,7 +164,7 @@ fun AboutScreen(controller: AppController) {
                 }
                 Spacer(Modifier.height(10.dp))
                 PrimaryAction(
-                    text = Lang.t("Check for updates", "Periksa pembaruan"),
+                    text = Lang.string(R.string.v2_check_for_updates),
                     onClick = { controller.checkUpdates() },
                     enabled = !controller.updateLoading,
                     modifier = Modifier.fillMaxWidth()
@@ -197,7 +198,7 @@ fun AboutScreen(controller: AppController) {
 
         item {
             Panel {
-                KeyValueRow(Lang.t("Application", "Aplikasi"), "XFLasher")
+                KeyValueRow(Lang.string(R.string.v2_application), "XFLasher")
                 KeyValueRow(Lang.t("Version", "Versi"), "2.0 (20)", mono = true)
                 KeyValueRow(Lang.t("Package", "Paket"), "com.xflasher.app", mono = true)
             }

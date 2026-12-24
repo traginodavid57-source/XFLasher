@@ -5,6 +5,7 @@ import com.xflasher.app.ShellHelper
 import java.io.File
 
 object NativeBinary {
+    private const val ASSET_HASH = "5b8f9a81d6655a540b9c22307167b20b9bf418ce621fac3883c2ac30b87663ce"
     private const val BIN = "/data/local/tmp/xflasher_core"
     @Volatile private var checked = false
     @Volatile private var available = false
@@ -14,8 +15,8 @@ object NativeBinary {
         synchronized(this) {
             if (checked) return available
             if (context != null) extract(context)
-            val (code, _) = ShellHelper.runAsRoot("[ -x \"$BIN\" ] && echo ok")
-            available = code == 0
+            val (code, output) = ShellHelper.runAsRoot("[ -x \"$BIN\" ] && sha256sum \"$BIN\"")
+            available = code == 0 && output.substringBefore(' ') == ASSET_HASH
             checked = true
             return available
         }

@@ -38,6 +38,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.xflasher.app.AppController
 import com.xflasher.app.Lang
+import com.xflasher.app.R
 import com.xflasher.app.ToolPage
 import com.xflasher.app.core.AvbPatcher
 import com.xflasher.app.core.FstabMode
@@ -70,77 +71,74 @@ fun ToolsScreen(controller: AppController) {
 private data class ToolEntry(
     val page: ToolPage,
     val icon: ImageVector,
-    val titleEn: String,
-    val titleId: String,
-    val descEn: String,
-    val descId: String
+    val title: Int,
+    val description: Int
 )
 
 private data class ToolGroup(
-    val labelEn: String,
-    val labelId: String,
+    val label: Int,
     val entries: List<ToolEntry>
 )
 
 private val toolGroups = listOf(
     ToolGroup(
-        "Boot & partitions", "Boot & partisi",
+        R.string.v2_boot_partitions,
         listOf(
             ToolEntry(
                 ToolPage.ROOT_BOOT, ShieldIcon,
-                "Boot & AVB patcher", "Patch boot & AVB",
+                R.string.v2_boot_avb_patcher,
                 "Patch fstab, inject KernelSU, patch vbmeta, strip AVB footer",
                 "Patch fstab, sisipkan KernelSU, patch vbmeta, hapus footer AVB"
             ),
             ToolEntry(
                 ToolPage.WATCHDOG, WatchdogIcon,
-                "Boot watchdog", "Watchdog boot",
+                R.string.v2_boot_watchdog,
                 "Auto-restore a boot backup when Android fails to finish booting",
                 "Pulihkan backup boot otomatis saat Android gagal selesai boot"
             ),
             ToolEntry(
                 ToolPage.PARTITIONS, PartitionIcon,
-                "Partitions & slots", "Partisi & slot",
+                R.string.v2_partitions_slots,
                 "Scan block partitions, copy slot data, and switch the active slot",
                 "Pindai partisi blok, salin data slot, dan ganti slot aktif"
             ),
             ToolEntry(
                 ToolPage.SUPER, InspectIcon,
-                "Super / dynamic partitions", "Super / partisi dinamis",
+                R.string.v2_super_dynamic_partitions,
                 "lpdump, logical partitions, metadata backup, live resize, repack plan",
                 "lpdump, partisi logis, backup metadata, ubah ukuran langsung, rencana pembuatan ulang"
             )
         )
     ),
     ToolGroup(
-        "Analysis & scripts", "Analisis & skrip",
+        R.string.v2_analysis_scripts,
         listOf(
             ToolEntry(
                 ToolPage.SCRIPTS, ScriptIcon,
-                "JavaScript automation", "Otomasi JavaScript",
+                R.string.v2_javascript_automation,
                 "Run structured JavaScript automation with safe root helpers (xf)",
                 "Jalankan otomasi JavaScript terstruktur dengan helper root aman (xf)"
             ),
             ToolEntry(
                 ToolPage.INSPECT, InspectIcon,
-                "Inspect files", "Periksa file",
+                R.string.v2_inspect_files,
                 "ZIP contents, boot image & kernel info, SHA256 / MD5 checksums",
                 "Isi ZIP, info image boot & kernel, checksum SHA256 / MD5"
             ),
             ToolEntry(
                 ToolPage.HISTORY, HistoryIcon,
-                "Flash history", "Riwayat flash",
+                R.string.v2_flash_history,
                 "Recent flash attempts, exit codes, and checksums",
                 "Percobaan flash terakhir, kode keluar, dan checksum"
             )
         )
     ),
     ToolGroup(
-        "System & preferences", "Sistem & preferensi",
+        R.string.v2_system_preferences,
         listOf(
             ToolEntry(
                 ToolPage.SETTINGS, Icons.Outlined.Settings,
-                "Settings & device check", "Pengaturan & cek perangkat",
+                R.string.v2_settings_device_check,
                 "Preferences, terminal font, tool availability, cache cleanup",
                 "Preferensi, font terminal, ketersediaan tool, bersihkan cache"
             )
@@ -155,10 +153,8 @@ private fun ToolsHome(controller: AppController) {
     val groups = toolGroups.mapNotNull { group ->
         val entries = group.entries.filter { entry ->
             q.isEmpty() ||
-                entry.titleEn.lowercase().contains(q) ||
-                entry.titleId.lowercase().contains(q) ||
-                entry.descEn.lowercase().contains(q) ||
-                entry.descId.lowercase().contains(q)
+                Lang.string(entry.title).contains(q, ignoreCase = true) ||
+                Lang.string(entry.description).contains(q, ignoreCase = true)
         }
         if (entries.isEmpty()) null else group to entries
     }
@@ -172,31 +168,25 @@ private fun ToolsHome(controller: AppController) {
             textContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
             title = {
                 Text(
-                    text = Lang.t("Experimental tools", "Fitur eksperimental"),
+                    text = Lang.string(R.string.v2_experimental_tools),
                     style = MaterialTheme.typography.titleLarge
                 )
             },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = Lang.t(
-                            "All features in the Tools menu are still experimental. They are provided for testing and advanced users, so some features may not work perfectly or may cause the device to fail to boot.",
-                            "Semua fitur di menu Alat ini masih eksperimental. Fitur ini disediakan untuk pengujian dan pengguna lanjutan, jadi sebagian fitur mungkin belum berjalan sempurna atau membuat perangkat gagal menyala."
-                        ),
+                        text = Lang.string(R.string.v2_all_features_in_the_tools_menu_are_still_experimental_t),
                         style = MaterialTheme.typography.bodyMedium
                     )
                     Text(
-                        text = Lang.t(
-                            "Before using them, make sure you have a backup of important data and the boot image, and understand each option you choose. Continue only if you accept the risk.",
-                            "Sebelum memakainya, pastikan kamu sudah punya cadangan data penting dan image boot, serta pahami setiap pilihan yang dipilih. Lanjutkan hanya jika kamu siap menanggung risikonya."
-                        ),
+                        text = Lang.string(R.string.v2_before_using_them_make_sure_you_have_a_backup_of_import),
                         style = MaterialTheme.typography.bodyMedium
                     )
                 }
             },
             confirmButton = {
                 PrimaryAction(
-                    text = Lang.t("I understand", "Saya mengerti"),
+                    text = Lang.string(R.string.v2_understand),
                     onClick = { controller.toolsExperimentalNoticeSeen = true }
                 )
             }
@@ -210,11 +200,8 @@ private fun ToolsHome(controller: AppController) {
     ) {
         item {
             ScreenHeader(
-                title = Lang.t("Tools", "Alat"),
-                subtitle = Lang.t(
-                    "Advanced engine utilities grouped by task",
-                    "Semua alat lanjutan, dikelompokkan sesuai tugas"
-                )
+                title = Lang.string(R.string.v2_tools),
+                subtitle = Lang.string(R.string.v2_advanced_engine_utilities_grouped_by_task)
             )
         }
 
@@ -222,7 +209,7 @@ private fun ToolsHome(controller: AppController) {
             XFTextField(
                 value = query,
                 onValueChange = { query = it },
-                label = Lang.t("Search tools", "Cari alat"),
+                label = Lang.string(R.string.v2_search_tools),
                 placeholder = Lang.t(
                     "e.g. partitions, hash, script",
                     "mis. partisi, hash, skrip"
@@ -235,7 +222,7 @@ private fun ToolsHome(controller: AppController) {
             item {
                 Panel {
                     EmptyState(
-                        title = Lang.t("No tools found", "Alat tidak ditemukan"),
+                        title = Lang.string(R.string.v2_no_tools_found),
                         body = Lang.t(
                             "Try another keyword such as partition, script, or hash.",
                             "Coba kata lain seperti partisi, skrip, atau hash."
@@ -247,7 +234,7 @@ private fun ToolsHome(controller: AppController) {
             groups.forEach { (group, entries) ->
                 item {
                     SectionLabel(
-                        text = Lang.t(group.labelEn, group.labelId),
+                        text = Lang.string(group.label),
                         modifier = Modifier.padding(top = 6.dp, start = 2.dp)
                     )
                 }
@@ -255,8 +242,8 @@ private fun ToolsHome(controller: AppController) {
                     Panel(padding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)) {
                         entries.forEachIndexed { index, entry ->
                             NavRow(
-                                title = Lang.t(entry.titleEn, entry.titleId),
-                                subtitle = Lang.t(entry.descEn, entry.descId),
+                                title = Lang.string(entry.title),
+                                subtitle = Lang.string(entry.description),
                                 icon = entry.icon,
                                 onClick = { controller.toolPage = entry.page }
                             )
@@ -344,7 +331,7 @@ private fun RootBootPage(controller: AppController) {
     ) {
         item {
             ScreenHeader(
-                title = Lang.t("Boot & AVB patcher", "Patch boot & AVB"),
+                title = Lang.string(R.string.v2_boot_avb_patcher),
                 subtitle = Lang.t(
                     "Offline boot image, vbmeta, and AVB footer tools",
                     "Alat offline untuk image boot, vbmeta, dan footer AVB"
@@ -365,7 +352,7 @@ private fun RootBootPage(controller: AppController) {
 
         item {
             Panel {
-                PanelHeader(title = Lang.t("Patch boot image", "Patch image boot"))
+                PanelHeader(title = Lang.string(R.string.v2_patch_boot_image))
                 Spacer(Modifier.height(4.dp))
                 Text(
                     text = Lang.t(
@@ -378,8 +365,8 @@ private fun RootBootPage(controller: AppController) {
                 Spacer(Modifier.height(8.dp))
                 val bf = bootFile
                 if (bf != null) {
-                    KeyValueRow(Lang.t("File", "File"), bf.name, mono = true)
-                    KeyValueRow(Lang.t("Size", "Ukuran"), formatBytes(bf.length()))
+                    KeyValueRow(Lang.string(R.string.v2_file), bf.name, mono = true)
+                    KeyValueRow(Lang.string(R.string.v2_size), formatBytes(bf.length()))
                     KeyValueRow(
                         Lang.t("Root detected", "Root terdeteksi"),
                         rootDetect.ifBlank { "-" }
@@ -393,7 +380,7 @@ private fun RootBootPage(controller: AppController) {
                 }
                 Spacer(Modifier.height(8.dp))
                 SecondaryAction(
-                    text = Lang.t("Select boot image", "Pilih image boot"),
+                    text = Lang.string(R.string.v2_select_boot_image),
                     onClick = { bootPicker.launch("*/*") },
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -456,7 +443,7 @@ private fun RootBootPage(controller: AppController) {
                 )
                 Spacer(Modifier.height(8.dp))
                 PrimaryAction(
-                    text = Lang.t("Patch boot image", "Patch image boot"),
+                    text = Lang.string(R.string.v2_patch_boot_image),
                     onClick = { bf?.let { controller.patchBoot(it, fstabMode, injectRoot) } },
                     enabled = bf != null && (fstabMode != FstabMode.PRESERVE || injectRoot),
                     modifier = Modifier.fillMaxWidth()
@@ -490,8 +477,8 @@ private fun RootBootPage(controller: AppController) {
                 Spacer(Modifier.height(8.dp))
                 val vf = vbmetaFile
                 if (vf != null) {
-                    KeyValueRow(Lang.t("File", "File"), vf.name, mono = true)
-                    KeyValueRow(Lang.t("Size", "Ukuran"), formatBytes(vf.length()))
+                    KeyValueRow(Lang.string(R.string.v2_file), vf.name, mono = true)
+                    KeyValueRow(Lang.string(R.string.v2_size), formatBytes(vf.length()))
                     KeyValueRow(
                         Lang.t("Detection", "Deteksi"),
                         if (vbmetaValid) Lang.t("Valid vbmeta (AVB0)", "vbmeta valid (AVB0)") else Lang.t("Not vbmeta AVB0", "Bukan vbmeta AVB0"),
@@ -546,8 +533,8 @@ private fun RootBootPage(controller: AppController) {
                 Spacer(Modifier.height(8.dp))
                 val ff = footerFile
                 if (ff != null) {
-                    KeyValueRow(Lang.t("File", "File"), ff.name, mono = true)
-                    KeyValueRow(Lang.t("Size", "Ukuran"), formatBytes(ff.length()))
+                    KeyValueRow(Lang.string(R.string.v2_file), ff.name, mono = true)
+                    KeyValueRow(Lang.string(R.string.v2_size), formatBytes(ff.length()))
                     val fi = footerInfo
                     if (fi != null) {
                         KeyValueRow(Lang.t("AVBf footer", "Footer AVBf"), Lang.t("Found", "Ditemukan"))
@@ -626,7 +613,7 @@ private fun WatchdogPage(controller: AppController) {
     ) {
         item {
             ScreenHeader(
-                title = Lang.t("Boot watchdog", "Watchdog boot"),
+                title = Lang.string(R.string.v2_boot_watchdog),
                 subtitle = Lang.t(
                     "Restore a backup automatically if Android fails to boot",
                     "Pulihkan backup otomatis jika Android gagal boot"
@@ -643,7 +630,7 @@ private fun WatchdogPage(controller: AppController) {
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     PanelHeader(
-                        title = Lang.t("Watchdog status", "Status watchdog"),
+                        title = Lang.string(R.string.v2_watchdog_status),
                         modifier = Modifier.weight(1f)
                     )
                     StatusChip(
@@ -667,7 +654,7 @@ private fun WatchdogPage(controller: AppController) {
                 XFTextField(
                     value = watchdogPart,
                     onValueChange = { watchdogPart = it },
-                    label = Lang.t("Target partition", "Partisi target")
+                    label = Lang.string(R.string.v2_target_partition)
                 )
                 Spacer(Modifier.height(8.dp))
                 XFTextField(
@@ -678,8 +665,8 @@ private fun WatchdogPage(controller: AppController) {
                 Spacer(Modifier.height(8.dp))
                 val wb = watchdogBackup
                 if (wb != null) {
-                    KeyValueRow(Lang.t("Backup file", "File backup"), wb.name, mono = true)
-                    KeyValueRow(Lang.t("Size", "Ukuran"), formatBytes(wb.length()))
+                    KeyValueRow(Lang.string(R.string.v2_backup_file), wb.name, mono = true)
+                    KeyValueRow(Lang.string(R.string.v2_size), formatBytes(wb.length()))
                     Spacer(Modifier.height(6.dp))
                 } else {
                     Text(
@@ -743,7 +730,7 @@ private fun PartitionsPage(controller: AppController) {
     ) {
         item {
             ScreenHeader(
-                title = Lang.t("Partitions & slots", "Partisi & slot"),
+                title = Lang.string(R.string.v2_partitions_slots),
                 subtitle = Lang.t(
                     "Block partition scan and A/B slot control",
                     "Pindai partisi blok dan kontrol slot A/B"
@@ -771,7 +758,7 @@ private fun PartitionsPage(controller: AppController) {
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     SecondaryAction(
-                        text = Lang.t("Scan partitions", "Pindai partisi"),
+                        text = Lang.string(R.string.v2_scan_partitions),
                         onClick = { controller.refreshPartitions() },
                         enabled = !controller.partitionsLoading,
                         modifier = Modifier.weight(1f)
@@ -789,7 +776,7 @@ private fun PartitionsPage(controller: AppController) {
                 if (controller.partitions.isEmpty() && !controller.partitionsLoading) {
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        text = Lang.t("No partitions loaded yet.", "Belum ada partisi dimuat."),
+                        text = Lang.string(R.string.v2_no_partitions_loaded_yet),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -831,12 +818,12 @@ private fun PartitionsPage(controller: AppController) {
 
         item {
             Panel {
-                SectionLabel(Lang.t("Slot operations", "Operasi slot"))
+                SectionLabel(Lang.string(R.string.v2_slot_operations))
                 Spacer(Modifier.height(6.dp))
                 val slot = controller.device.slot
                 KeyValueRow(
-                    Lang.t("Current slot", "Slot aktif"),
-                    slot.ifBlank { Lang.t("Non-A/B", "Non-A/B") },
+                    Lang.string(R.string.v2_current_slot),
+                    slot.ifBlank { Lang.string(R.string.no_ab_slots) },
                     mono = true
                 )
                 Spacer(Modifier.height(6.dp))
@@ -847,7 +834,7 @@ private fun PartitionsPage(controller: AppController) {
                 )
                 Spacer(Modifier.height(8.dp))
                 SecondaryAction(
-                    text = Lang.t("Copy active slot to inactive", "Salin slot aktif ke slot nonaktif"),
+                    text = Lang.string(R.string.v2_copy_active_slot_to_inactive),
                     onClick = { confirmMirror = true },
                     enabled = slot.isNotBlank() && mirrorPart.isNotBlank(),
                     modifier = Modifier.fillMaxWidth()
@@ -877,12 +864,12 @@ private fun PartitionsPage(controller: AppController) {
     val pendingSlot = confirmSlot
     if (pendingSlot != null) {
         ConfirmDialog(
-            title = Lang.t("Switch active slot?", "Ganti slot aktif?"),
+            title = Lang.string(R.string.v2_switch_active_slot_question),
             message = Lang.t(
                 "The device will try to boot from slot ${pendingSlot.uppercase()} on the next reboot via bootctl.",
                 "Perangkat akan mencoba boot dari slot ${pendingSlot.uppercase()} pada reboot berikutnya melalui bootctl."
             ),
-            confirmLabel = Lang.t("Switch slot", "Ganti slot"),
+            confirmLabel = Lang.string(R.string.v2_switch_slot),
             onConfirm = {
                 confirmSlot = null
                 controller.setActiveSlot(pendingSlot)
@@ -894,7 +881,7 @@ private fun PartitionsPage(controller: AppController) {
 
     if (confirmMirror) {
         ConfirmDialog(
-            title = Lang.t("Copy slot data?", "Salin data slot?"),
+            title = Lang.string(R.string.v2_copy_slot_data_question),
             message = Lang.t(
                 "Copies ${mirrorPart.trim()} from the active slot to the inactive slot. Both slots must exist and the target must be at least as large.",
                 "Menyalin ${mirrorPart.trim()} dari slot aktif ke slot nonaktif. Kedua slot harus ada dan target harus cukup besar."
@@ -925,7 +912,7 @@ private fun SuperPage(controller: AppController) {
     ) {
         item {
             ScreenHeader(
-                title = Lang.t("Super / dynamic partitions", "Super / partisi dinamis"),
+                title = Lang.string(R.string.v2_super_dynamic_partitions),
                 subtitle = Lang.t(
                     "Inspect and manage logical partitions inside super",
                     "Periksa dan kelola partisi logis di dalam super"
@@ -976,7 +963,7 @@ private fun SuperPage(controller: AppController) {
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 KeyValueRow(Lang.t("Group", "Grup"), lp.group.ifBlank { "-" }, mono = true)
-                KeyValueRow(Lang.t("Size", "Ukuran"), formatBytes(lp.sizeBytes), mono = true)
+                KeyValueRow(Lang.string(R.string.v2_size), formatBytes(lp.sizeBytes), mono = true)
                 if (lp.attributes.isNotBlank()) {
                     KeyValueRow(Lang.t("Attributes", "Atribut"), lp.attributes, mono = true)
                 }
@@ -1114,7 +1101,7 @@ private fun ScriptsPage(controller: AppController) {
     ) {
         item {
             ScreenHeader(
-                title = Lang.t("JavaScript automation", "Otomasi JavaScript"),
+                title = Lang.string(R.string.v2_javascript_automation),
                 subtitle = Lang.t(
                     "Structured ES6 scripts with the xf root API",
                     "Skrip ES6 terstruktur dengan API root xf"
@@ -1154,14 +1141,15 @@ private fun ScriptsPage(controller: AppController) {
                 XFTextField(
                     value = script,
                     onValueChange = { script = it },
-                    label = Lang.t("JavaScript script", "Skrip JavaScript"),
+                    label = Lang.string(R.string.v2_javascript_script),
                     singleLine = false,
                     minLines = 10
                 )
                 Spacer(Modifier.height(10.dp))
-                PrimaryAction(
-                    text = Lang.t("Run script", "Jalankan skrip"),
-                    onClick = { controller.runScript(script) },
+                ConfirmedAction(
+                            text = Lang.string(R.string.v2_run_script),
+                            message = Lang.string(R.string.v2_script_warn),
+                            onClick = { controller.runScript(script) },
                     enabled = script.isNotBlank(),
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -1227,7 +1215,7 @@ private fun InspectPage(controller: AppController) {
     ) {
         item {
             ScreenHeader(
-                title = Lang.t("Inspect files", "Periksa file"),
+                title = Lang.string(R.string.v2_inspect_files),
                 subtitle = Lang.t(
                     "ZIP contents, boot image headers, kernel, and hashes",
                     "Isi ZIP, header image boot, kernel, dan hash"
@@ -1242,9 +1230,9 @@ private fun InspectPage(controller: AppController) {
                 Spacer(Modifier.height(6.dp))
                 val zf = zipFile
                 if (zf != null) {
-                    KeyValueRow(Lang.t("File", "File"), zf.name, mono = true)
-                    KeyValueRow(Lang.t("Size", "Ukuran"), formatBytes(zf.length()))
-                    KeyValueRow(Lang.t("Entries", "Entri"), controller.zipEntries.size.toString())
+                    KeyValueRow(Lang.string(R.string.v2_file), zf.name, mono = true)
+                    KeyValueRow(Lang.string(R.string.v2_size), formatBytes(zf.length()))
+                    KeyValueRow(Lang.string(R.string.v2_entries), controller.zipEntries.size.toString())
                 } else {
                     Text(
                         text = Lang.t("Select a ZIP file to list its entries.", "Pilih file ZIP untuk melihat daftar entrinya."),
@@ -1286,8 +1274,8 @@ private fun InspectPage(controller: AppController) {
                 Spacer(Modifier.height(6.dp))
                 val bf = bootFile
                 if (bf != null) {
-                    KeyValueRow(Lang.t("File", "File"), bf.name, mono = true)
-                    KeyValueRow(Lang.t("Size", "Ukuran"), formatBytes(bf.length()))
+                    KeyValueRow(Lang.string(R.string.v2_file), bf.name, mono = true)
+                    KeyValueRow(Lang.string(R.string.v2_size), formatBytes(bf.length()))
                 } else {
                     Text(
                         text = Lang.t("Select a boot / vendor_boot / init_boot image.", "Pilih image boot / vendor_boot / init_boot."),
@@ -1297,7 +1285,7 @@ private fun InspectPage(controller: AppController) {
                 }
                 Spacer(Modifier.height(8.dp))
                 SecondaryAction(
-                    text = Lang.t("Select boot image", "Pilih image boot"),
+                    text = Lang.string(R.string.v2_select_boot_image),
                     onClick = { bootPicker.launch("*/*") },
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -1333,7 +1321,7 @@ private fun InspectPage(controller: AppController) {
                     KeyValueRow(Lang.t("Version", "Versi"), kernel.version ?: "-", mono = true)
                     KeyValueRow(Lang.t("KMI", "KMI"), kernel.kmi ?: "-", mono = true)
                     KeyValueRow(Lang.t("Compression", "Kompresi"), kernel.compression, mono = true)
-                    KeyValueRow(Lang.t("Size", "Ukuran"), formatBytes(kernel.sizeBytes), mono = true)
+                    KeyValueRow(Lang.string(R.string.v2_size), formatBytes(kernel.sizeBytes), mono = true)
                     KeyValueRow(Lang.t("Running kernel", "Kernel berjalan"), kernel.runningKernel ?: "-", mono = true)
                 }
             }
@@ -1345,8 +1333,8 @@ private fun InspectPage(controller: AppController) {
                 Spacer(Modifier.height(8.dp))
                 val hf = hashFile
                 if (hf != null) {
-                    KeyValueRow(Lang.t("File", "File"), hf.name, mono = true)
-                    KeyValueRow(Lang.t("Size", "Ukuran"), formatBytes(hf.length()))
+                    KeyValueRow(Lang.string(R.string.v2_file), hf.name, mono = true)
+                    KeyValueRow(Lang.string(R.string.v2_size), formatBytes(hf.length()))
                     Spacer(Modifier.height(8.dp))
                 }
                 SecondaryAction(
@@ -1420,7 +1408,7 @@ private fun HistoryPage(controller: AppController) {
     ) {
         item {
             ScreenHeader(
-                title = Lang.t("Flash history", "Riwayat flash"),
+                title = Lang.string(R.string.v2_flash_history),
                 subtitle = Lang.t("Stored locally, up to 50 most recent operations", "Disimpan lokal, maksimal 50 operasi terakhir"),
                 onBack = { controller.toolPage = null }
             )
@@ -1458,7 +1446,7 @@ private fun HistoryPage(controller: AppController) {
                     }
                     Spacer(Modifier.height(4.dp))
                     KeyValueRow(Lang.t("Source", "Sumber"), record.sourceName, mono = true)
-                    KeyValueRow(Lang.t("Size", "Ukuran"), formatBytes(record.sizeBytes))
+                    KeyValueRow(Lang.string(R.string.v2_size), formatBytes(record.sizeBytes))
                     KeyValueRow(Lang.t("Duration", "Durasi"), "${record.durationMs} ms")
                     KeyValueRow(Lang.t("Time", "Waktu"), formatTime(record.timestamp), mono = true)
                     if (!record.sha256.isNullOrBlank()) {
@@ -1478,12 +1466,12 @@ private fun HistoryPage(controller: AppController) {
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 SecondaryAction(
-                    text = Lang.t("Refresh", "Muat ulang"),
+                    text = Lang.string(R.string.v2_refresh),
                     onClick = { controller.refreshHistory() },
                     modifier = Modifier.weight(1f)
                 )
                 SecondaryAction(
-                    text = Lang.t("Export diagnostics", "Ekspor diagnostik"),
+                    text = Lang.string(R.string.v2_export_diagnostics),
                     onClick = { controller.exportDiagnostics() },
                     modifier = Modifier.weight(1f)
                 )
@@ -1501,7 +1489,7 @@ private fun SettingsPage(controller: AppController) {
     ) {
         item {
             ScreenHeader(
-                title = Lang.t("Settings", "Pengaturan"),
+                title = Lang.string(R.string.v2_settings),
                 subtitle = Lang.t("Flash behavior, appearance, and diagnostics", "Perilaku flash, tampilan, dan diagnostik"),
                 onBack = { controller.toolPage = null }
             )
@@ -1509,7 +1497,7 @@ private fun SettingsPage(controller: AppController) {
 
         item {
             Panel {
-                SectionLabel(Lang.t("Language", "Bahasa"))
+                SectionLabel(Lang.string(R.string.v2_language))
                 Spacer(Modifier.height(8.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -1536,7 +1524,7 @@ private fun SettingsPage(controller: AppController) {
                 SectionLabel(Lang.t("Flash preferences", "Preferensi flash"))
                 Spacer(Modifier.height(4.dp))
                 SwitchRow(
-                    title = Lang.t("Keep screen on while flashing", "Layar tetap menyala saat flash"),
+                    title = Lang.string(R.string.ui_keep_screen_on_while_flashing),
                     subtitle = Lang.t("Keep display awake during operations", "Layar tetap menyala selama operasi"),
                     checked = controller.keepScreenOn,
                     onCheckedChange = { controller.setBoolPref("keep_screen_on", it) }
@@ -1584,7 +1572,7 @@ private fun SettingsPage(controller: AppController) {
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = Lang.t("Terminal font size", "Ukuran font terminal"),
+                            text = Lang.string(R.string.ui_terminal_font_size),
                             style = MaterialTheme.typography.bodyLarge,
                             color = MaterialTheme.colorScheme.onSurface
                         )
@@ -1611,7 +1599,7 @@ private fun SettingsPage(controller: AppController) {
                 ) {
                     SectionLabel(Lang.t("Tool availability", "Ketersediaan tool"))
                     SecondaryAction(
-                        text = if (controller.binaryProbing) Lang.t("Checking...", "Memeriksa...") else Lang.t("Check", "Periksa"),
+                        text = if (controller.binaryProbing) Lang.string(R.string.ui_checking) else Lang.t("Check", "Periksa"),
                         onClick = { controller.probeAllBinaries() },
                         enabled = !controller.binaryProbing
                     )
@@ -1652,12 +1640,12 @@ private fun SettingsPage(controller: AppController) {
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     SecondaryAction(
-                        text = Lang.t("Export diagnostics", "Ekspor diagnostik"),
+                        text = Lang.string(R.string.v2_export_diagnostics),
                         onClick = { controller.exportDiagnostics() },
                         modifier = Modifier.weight(1f)
                     )
                     SecondaryAction(
-                        text = Lang.t("Clear cache", "Bersihkan cache"),
+                        text = Lang.string(R.string.v2_clear_cache),
                         onClick = { controller.clearTempCache() },
                         modifier = Modifier.weight(1f)
                     )

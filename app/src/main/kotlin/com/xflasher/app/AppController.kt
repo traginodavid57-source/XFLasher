@@ -73,7 +73,7 @@ data class DeviceSnapshot(
     val slot: String = "",
     val partDir: String = "",
     val rootAvailable: Boolean? = null,
-    val rootLabel: String = Lang.t("Checking...", "Memeriksa..."),
+    val rootLabel: String = Lang.string(R.string.ui_checking),
     val detection: String = "",
     val loading: Boolean = true
 )
@@ -350,11 +350,11 @@ class AppController(application: android.app.Application) : androidx.lifecycle.A
                     val (_, out) = ShellHelper.runAsRoot(
                         "su -v 2>/dev/null || ksud -V 2>/dev/null || magisk -v 2>/dev/null || uname -r"
                     )
-                    val rootActive = Lang.t("root active", "root aktif")
+                    val rootActive = Lang.string(R.string.v2_root_active)
                     val line = out.lines().firstOrNull { it.trim().isNotEmpty() }?.trim() ?: rootActive
                     if (line.contains("KernelSU", ignoreCase = true)) line else "$line ($rootActive)"
                 } else {
-                    Lang.t("Root not active", "Root tidak aktif")
+                    Lang.string(R.string.v2_root_not_active)
                 }
                 val abi = if (Build.SUPPORTED_ABIS.isNotEmpty()) Build.SUPPORTED_ABIS[0] else "-"
                 DeviceSnapshot(
@@ -417,7 +417,7 @@ class AppController(application: android.app.Application) : androidx.lifecycle.A
             val extraItems = grouped.map { (base, part) ->
                 PartitionItem(
                     name = part.name,
-                    label = "$base • ${Lang.t("Detected", "Terdeteksi")}",
+                    label = "$base • ${Lang.string(R.string.v2_detected)}",
                     detected = true,
                     slotAware = part.name.endsWith("_a") || part.name.endsWith("_b")
                 )

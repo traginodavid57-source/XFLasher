@@ -71,6 +71,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.xflasher.app.AppController
 import com.xflasher.app.Lang
+import com.xflasher.app.R
 import com.xflasher.app.TerminalState
 
 import com.xflasher.app.*
@@ -228,9 +229,9 @@ private fun TerminalDialog(controller: AppController, state: TerminalState) {
                     }
                     Spacer(Modifier.height(4.dp))
                     val statusText = when {
-                        state.running -> Lang.t("Operation in progress", "Operasi sedang berjalan")
-                        state.success == true -> Lang.t("Completed", "Selesai")
-                        else -> Lang.t("Failed", "Gagal")
+                        state.running -> Lang.string(R.string.v2_operation_in_progress)
+                        state.success == true -> Lang.string(R.string.v2_completed)
+                        else -> Lang.string(R.string.v2_failed)
                     }
                     val statusColor = when {
                         state.running -> MaterialTheme.colorScheme.primary
@@ -266,7 +267,7 @@ private fun TerminalDialog(controller: AppController, state: TerminalState) {
                             )
                         } else {
                             Text(
-                                text = Lang.t("Processing...", "Memproses..."),
+                                text = Lang.string(R.string.v2_processing),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -298,9 +299,9 @@ private fun TerminalDialog(controller: AppController, state: TerminalState) {
                         ) {
                             Text(
                                 text = if (state.running) {
-                                    Lang.t("Waiting for command output...", "Menunggu keluaran perintah...")
+                                    Lang.string(R.string.v2_waiting_for_command_output)
                                 } else {
-                                    Lang.t("No log output was produced.", "Tidak ada log yang ditampilkan.")
+                                    Lang.string(R.string.v2_no_log_output_was_produced)
                                 },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -362,7 +363,7 @@ private fun TerminalDialog(controller: AppController, state: TerminalState) {
                             shape = RoundedCornerShape(6.dp),
                             modifier = Modifier.weight(1f).heightIn(min = 44.dp)
                         ) {
-                            Text(Lang.t("Copy Log", "Salin log"), style = MaterialTheme.typography.labelLarge)
+                            Text(Lang.string(R.string.v2_copy_log), style = MaterialTheme.typography.labelLarge)
                         }
                         if (!state.running && state.success == true) {
                             OutlinedButton(
@@ -370,7 +371,7 @@ private fun TerminalDialog(controller: AppController, state: TerminalState) {
                                 shape = RoundedCornerShape(6.dp),
                                 modifier = Modifier.weight(1f).heightIn(min = 44.dp)
                             ) {
-                                Text(Lang.t("Reboot", "Mulai ulang"), style = MaterialTheme.typography.labelLarge)
+                                Text(Lang.string(R.string.v2_reboot), style = MaterialTheme.typography.labelLarge)
                             }
                         }
                     }
@@ -384,9 +385,9 @@ private fun TerminalDialog(controller: AppController, state: TerminalState) {
                         Text(
                             style = MaterialTheme.typography.labelLarge,
                             text = if (state.running) {
-                                Lang.t("Please wait...", "Mohon tunggu...")
+                                Lang.string(R.string.v2_please_wait)
                             } else {
-                                Lang.t("Done", "Selesai")
+                                Lang.string(R.string.v2_done)
                             }
                         )
                     }

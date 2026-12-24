@@ -31,6 +31,7 @@ import com.xflasher.app.BackupEntry
 import com.xflasher.app.BackupSection
 import com.xflasher.app.FlashManager
 import com.xflasher.app.Lang
+import com.xflasher.app.R
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -66,11 +67,8 @@ fun BackupScreen(controller: AppController) {
     ) {
         item {
             ScreenHeader(
-                title = Lang.t("Backup & restore", "Backup & pemulihan"),
-                subtitle = Lang.t(
-                    "Recovery backups and partition image backup/restore",
-                    "Backup Recovery dan backup/pemulihan image partisi"
-                )
+                title = Lang.string(R.string.v2_backup_restore),
+                subtitle = Lang.string(R.string.v2_recovery_backups_and_partition_image_backup_restore)
             )
         }
 
@@ -96,7 +94,7 @@ fun BackupScreen(controller: AppController) {
                 Panel {
                     val info = controller.recoveryInfo
                     PanelHeader(
-                        title = Lang.t("Recovery status", "Status recovery"),
+                        title = Lang.string(R.string.v2_recovery_status),
                         trailing = {
                             when {
                                 controller.recoveryLoading -> {
@@ -108,9 +106,9 @@ fun BackupScreen(controller: AppController) {
                                 info != null -> {
                                     StatusChip(
                                         text = if (info.isCustomRecovery) {
-                                            Lang.t("Custom recovery", "Custom recovery")
+                                            Lang.string(R.string.v2_custom_recovery)
                                         } else {
-                                            Lang.t("Stock recovery", "Recovery bawaan")
+                                            Lang.string(R.string.v2_stock_recovery)
                                         },
                                         color = if (info.isCustomRecovery) StatusOk else StatusWarn
                                     )
@@ -121,16 +119,16 @@ fun BackupScreen(controller: AppController) {
                     Spacer(Modifier.height(6.dp))
                     if (info == null) {
                         Text(
-                            text = Lang.t("Detecting recovery...", "Mendeteksi recovery..."),
+                            text = Lang.string(R.string.ui_detecting_recovery),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     } else {
                         KeyValueRow(Lang.t("Recovery", "Recovery"), info.name)
-                        KeyValueRow(Lang.t("Detection source", "Sumber deteksi"), info.detectedBy)
+                        KeyValueRow(Lang.string(R.string.v2_detection_source), info.detectedBy)
                         KeyValueRow(Lang.t("Serial", "Serial"), info.serial, mono = true)
                         KeyValueRow(
-                            Lang.t("Backup folder", "Folder backup"),
+                            Lang.string(R.string.v2_backup_folder),
                             if (info.isCustomRecovery) "${info.baseDir}/${info.serial}/" else "${info.baseDir}/",
                             mono = true
                         )
@@ -146,7 +144,7 @@ fun BackupScreen(controller: AppController) {
 
             item {
                 Panel {
-                    PanelHeader(title = Lang.t("Create recovery backup", "Buat backup recovery"))
+                    PanelHeader(title = Lang.string(R.string.v2_create_recovery_backup))
                     Spacer(Modifier.height(4.dp))
                     Text(
                         text = Lang.t(
@@ -184,7 +182,7 @@ fun BackupScreen(controller: AppController) {
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    SectionLabel(Lang.t("Saved recovery backups", "Backup recovery tersimpan"))
+                    SectionLabel(Lang.string(R.string.v2_saved_recovery_backups))
                     if (controller.recoveryBackups.isNotEmpty()) {
                         StatusChip(
                             text = "${controller.recoveryBackups.size}",
@@ -198,7 +196,7 @@ fun BackupScreen(controller: AppController) {
                 item {
                     Panel {
                         EmptyState(
-                            title = Lang.t("No backups yet", "Belum ada backup"),
+                            title = Lang.string(R.string.v2_no_backups_yet),
                             body = Lang.t(
                                 "Backups created by XFLasher or your recovery will appear here.",
                                 "Backup dari XFLasher atau recovery akan muncul di sini."
@@ -216,16 +214,16 @@ fun BackupScreen(controller: AppController) {
                         )
                         Spacer(Modifier.height(2.dp))
                         KeyValueRow(
-                            label = Lang.t("Type", "Tipe"),
+                            label = Lang.string(R.string.ui_type),
                             value = backup.recoveryType
                         )
                         KeyValueRow(
-                            label = Lang.t("Partitions", "Partisi"),
-                            value = backup.partitions.joinToString(", ").ifEmpty { Lang.t("none", "tidak ada") },
+                            label = Lang.string(R.string.home_partitions),
+                            value = backup.partitions.joinToString(", ").ifEmpty { Lang.string(R.string.v2_none) },
                             mono = true
                         )
                         KeyValueRow(
-                            label = Lang.t("Path", "Lokasi"),
+                            label = Lang.string(R.string.ui_path_detail),
                             value = backup.fullPath,
                             mono = true
                         )
@@ -235,13 +233,13 @@ fun BackupScreen(controller: AppController) {
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             SecondaryAction(
-                                text = Lang.t("Restore", "Pulihkan"),
+                                text = Lang.string(R.string.v2_restore),
                                 onClick = { restoreTarget = backup },
                                 enabled = backup.partitions.isNotEmpty(),
                                 modifier = Modifier.weight(1f)
                             )
                             DangerAction(
-                                text = Lang.t("Delete", "Hapus"),
+                                text = Lang.string(R.string.v2_delete),
                                 onClick = { deleteTarget = backup },
                                 modifier = Modifier.weight(1f)
                             )
@@ -252,7 +250,7 @@ fun BackupScreen(controller: AppController) {
         } else {
             item {
                 Panel {
-                    PanelHeader(title = Lang.t("Backup partition to file", "Backup partisi ke file"))
+                    PanelHeader(title = Lang.string(R.string.v2_backup_partition_to_file))
                     Spacer(Modifier.height(4.dp))
                     Text(
                         text = Lang.t(
@@ -270,7 +268,7 @@ fun BackupScreen(controller: AppController) {
                         placeholder = "boot / init_boot / vendor_boot"
                     )
                     SwitchRow(
-                        title = Lang.t("Compress with gzip", "Kompres dengan gzip"),
+                        title = Lang.string(R.string.v2_compress_with_gzip),
                         subtitle = Lang.t(
                             "Saves space; keeps raw .img when disabled",
                             "Menghemat ruang; simpan .img apa adanya jika dimatikan"
@@ -290,7 +288,7 @@ fun BackupScreen(controller: AppController) {
 
             item {
                 Panel {
-                    PanelHeader(title = Lang.t("Restore from backup file", "Pulihkan dari file backup"))
+                    PanelHeader(title = Lang.string(R.string.v2_restore_from_backup_file))
                     Spacer(Modifier.height(4.dp))
                     Text(
                         text = Lang.t(
@@ -303,8 +301,8 @@ fun BackupScreen(controller: AppController) {
                     Spacer(Modifier.height(8.dp))
                     val file = restoreFile
                     if (file != null) {
-                        KeyValueRow(Lang.t("Backup file", "File backup"), file.name, mono = true)
-                        KeyValueRow(Lang.t("Size", "Ukuran"), formatBytes(file.length()))
+                        KeyValueRow(Lang.string(R.string.v2_backup_file), file.name, mono = true)
+                        KeyValueRow(Lang.string(R.string.v2_size), formatBytes(file.length()))
                         Spacer(Modifier.height(4.dp))
                     }
                     SecondaryAction(
@@ -316,7 +314,7 @@ fun BackupScreen(controller: AppController) {
                     XFTextField(
                         value = restorePartition,
                         onValueChange = { restorePartition = it },
-                        label = Lang.t("Target partition", "Partisi tujuan"),
+                        label = Lang.string(R.string.v2_target_partition),
                         placeholder = "boot / init_boot / vendor_boot"
                     )
                     Spacer(Modifier.height(6.dp))
@@ -326,7 +324,7 @@ fun BackupScreen(controller: AppController) {
                         label = Lang.t("Expected SHA256 (optional)", "SHA256 pembanding (opsional)")
                     )
                     SwitchRow(
-                        title = Lang.t("Force restore", "Paksa pulihkan"),
+                        title = Lang.string(R.string.v2_force_restore),
                         subtitle = Lang.t(
                             "Ignore checksum mismatch and partition size limit",
                             "Lewati cek checksum dan batas ukuran partisi"
@@ -335,9 +333,10 @@ fun BackupScreen(controller: AppController) {
                         onCheckedChange = { restoreForce = it }
                     )
                     Spacer(Modifier.height(6.dp))
-                    PrimaryAction(
-                        text = Lang.t("Restore backup", "Pulihkan backup"),
-                        onClick = {
+                    ConfirmedAction(
+                            text = Lang.string(R.string.v2_restore_backup),
+                            message = Lang.string(R.string.v2_restore_warn) + "\n" + restorePartition + " · " + restoreFile?.name.orEmpty(),
+                            onClick = {
                             val f = restoreFile
                             if (f != null) {
                                 controller.startEngineRestore(
@@ -359,7 +358,7 @@ fun BackupScreen(controller: AppController) {
     val toRestore = restoreTarget
     if (toRestore != null) {
         ConfirmDialog(
-            title = Lang.t("Restore this backup?", "Pulihkan backup ini?"),
+            title = Lang.string(R.string.v2_restore_this_backup_question),
             message = Lang.t(
                 "Backup: ${toRestore.folderName}\nPartitions: ${toRestore.partitions.joinToString(", ")}\nPath: ${toRestore.fullPath}\n\nThis writes the saved partitions back to the device.",
                 "Backup: ${toRestore.folderName}\nPartisi: ${toRestore.partitions.joinToString(", ")}\nLokasi: ${toRestore.fullPath}\n\nTindakan ini menulis ulang partisi yang tersimpan ke perangkat."
@@ -377,12 +376,12 @@ fun BackupScreen(controller: AppController) {
     val toDelete = deleteTarget
     if (toDelete != null) {
         ConfirmDialog(
-            title = Lang.t("Delete backup?", "Hapus backup?"),
+            title = Lang.string(R.string.v2_delete_backup_question),
             message = Lang.t(
                 "This removes ${toDelete.folderName} from ${toDelete.fullPath}. The action cannot be undone.",
                 "Menghapus ${toDelete.folderName} dari ${toDelete.fullPath}. Tindakan ini tidak dapat dibatalkan."
             ),
-            confirmLabel = Lang.t("Delete", "Hapus"),
+            confirmLabel = Lang.string(R.string.v2_delete),
             onConfirm = {
                 deleteTarget = null
                 controller.deleteRecoveryBackup(toDelete)

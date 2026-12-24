@@ -24,6 +24,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.xflasher.app.AppController
 import com.xflasher.app.Lang
+import com.xflasher.app.R
 import com.xflasher.app.ToolPage
 
 @Composable
@@ -49,8 +50,8 @@ fun HomeScreen(
     ) {
         item {
             ScreenHeader(
-                title = Lang.t("Home", "Beranda"),
-                subtitle = Lang.t("Device status and main actions", "Status perangkat dan aksi utama"),
+                title = Lang.string(R.string.v2_home),
+                subtitle = Lang.string(R.string.v2_device_status_and_main_actions),
                 actions = {
                     SecondaryAction(
                         text = Lang.getLanguage().uppercase(),
@@ -74,7 +75,7 @@ fun HomeScreen(
                             text = listOf(device.manufacturer, device.model)
                                 .filter { it.isNotBlank() }
                                 .joinToString(" ")
-                                .ifBlank { Lang.t("Reading device...", "Membaca perangkat...") },
+                                .ifBlank { Lang.string(R.string.v2_reading_device) },
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface
@@ -87,7 +88,7 @@ fun HomeScreen(
                                 if (device.rootAvailable != true) {
                                     "Slot —"
                                 } else if (device.slot.isBlank()) {
-                                    Lang.t("Non-A/B", "Non-A/B")
+                                    Lang.string(R.string.no_ab_slots)
                                 } else {
                                     "Slot ${device.slot}"
                                 }
@@ -102,9 +103,9 @@ fun HomeScreen(
                     Spacer(Modifier.height(8.dp))
                     StatusChip(
                         text = when (device.rootAvailable) {
-                            null -> Lang.t("Check root", "Periksa root")
-                            true -> Lang.t("Root active", "Root aktif")
-                            false -> Lang.t("Root not active", "Root tidak aktif")
+                            null -> Lang.string(R.string.v2_check_root)
+                            true -> Lang.string(R.string.v2_root_active)
+                            false -> Lang.string(R.string.v2_root_not_active)
                         },
                         color = when (device.rootAvailable) {
                             null -> MaterialTheme.colorScheme.primary
@@ -134,13 +135,13 @@ fun HomeScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     PrimaryAction(
-                        text = Lang.t("Flash image", "Tulis image"),
+                        text = Lang.string(R.string.v2_flash_image),
                         onClick = { onNavigate(1) },
                         icon = FlashIcon,
                         modifier = Modifier.weight(1f)
                     )
                     SecondaryAction(
-                        text = Lang.t("Refresh", "Muat ulang"),
+                        text = Lang.string(R.string.v2_refresh),
                         onClick = { controller.refreshDevice() },
                         icon = Icons.Outlined.Refresh,
                         modifier = Modifier.weight(1f)
@@ -151,44 +152,32 @@ fun HomeScreen(
 
         item {
             Panel {
-                PanelHeader(title = Lang.t("Quick actions", "Aksi cepat"))
+                PanelHeader(title = Lang.string(R.string.v2_quick_actions))
                 Spacer(Modifier.height(2.dp))
                 NavRow(
-                    title = Lang.t("Image & AnyKernel", "Tulis image & AnyKernel"),
-                    subtitle = Lang.t(
-                        "Write .img, install AnyKernel ZIP, run queue and profiles",
-                        "Tulis file .img, pasang ZIP AnyKernel, jalankan antrean dan profil"
-                    ),
+                    title = Lang.string(R.string.v2_image_anykernel),
+                    subtitle = Lang.string(R.string.v2_write_img_install_anykernel_zip_run_queue_and_profiles),
                     icon = FlashIcon,
                     onClick = { onNavigate(1) }
                 )
                 HorizontalRule()
                 NavRow(
-                    title = Lang.t("Backup & restore", "Backup & pemulihan"),
-                    subtitle = Lang.t(
-                        "Recovery backups, partition backup and restore",
-                        "Backup recovery, backup partisi, dan pemulihan"
-                    ),
+                    title = Lang.string(R.string.v2_backup_restore),
+                    subtitle = Lang.string(R.string.v2_recovery_backups_partition_backup_and_restore),
                     icon = BackupIcon,
                     onClick = { onNavigate(2) }
                 )
                 HorizontalRule()
                 NavRow(
-                    title = Lang.t("Patch boot & AVB", "Patch boot & AVB"),
-                    subtitle = Lang.t(
-                        "Fstab patch, KernelSU inject, vbmeta, AVB footer",
-                        "Patch fstab, sisipkan KernelSU, vbmeta, footer AVB"
-                    ),
+                    title = Lang.string(R.string.v2_patch_boot_avb),
+                    subtitle = Lang.string(R.string.v2_fstab_patch_kernelsu_inject_vbmeta_avb_footer),
                     icon = ShieldIcon,
                     onClick = { openTool(ToolPage.ROOT_BOOT) }
                 )
                 HorizontalRule()
                 NavRow(
-                    title = Lang.t("Inspect files & hashes", "Periksa file & hash"),
-                    subtitle = Lang.t(
-                        "ZIP contents, boot image info, SHA/MD5 checksums",
-                        "Isi ZIP, info image boot, checksum SHA/MD5"
-                    ),
+                    title = Lang.string(R.string.v2_inspect_files_hashes),
+                    subtitle = Lang.string(R.string.v2_zip_contents_boot_image_info_sha_md5_checksums),
                     icon = InspectIcon,
                     onClick = { openTool(ToolPage.INSPECT) }
                 )
@@ -198,13 +187,13 @@ fun HomeScreen(
         item {
             Panel {
                 PanelHeader(
-                    title = Lang.t("Root & security", "Root & keamanan"),
+                    title = Lang.string(R.string.v2_root_security),
                     trailing = {
                         StatusChip(
                             text = if (controller.watchdogActive) {
-                                Lang.t("Watchdog active", "Watchdog aktif")
+                                Lang.string(R.string.v2_watchdog_active)
                             } else {
-                                Lang.t("Watchdog off", "Watchdog nonaktif")
+                                Lang.string(R.string.v2_watchdog_off)
                             },
                             color = if (controller.watchdogActive) StatusWarn else MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -212,17 +201,17 @@ fun HomeScreen(
                 )
                 Spacer(Modifier.height(4.dp))
                 KeyValueRow(
-                    label = Lang.t("Root solution", "Solusi root"),
+                    label = Lang.string(R.string.v2_root_solution),
                     value = rootDetail?.let { "${it.solution} ${it.version}".trim() }.orEmpty().ifBlank { "-" }
                 )
                 KeyValueRow(
-                    label = Lang.t("Modules", "Modul"),
+                    label = Lang.string(R.string.v2_modules),
                     value = rootDetail?.modules?.takeIf { it.isNotEmpty() }?.joinToString(", ")
-                        ?: Lang.t("none", "tidak ada")
+                        ?: Lang.string(R.string.v2_none)
                 )
                 if (controller.verity.isNotEmpty()) {
                     Spacer(Modifier.height(6.dp))
-                    SectionLabel(Lang.t("Verity & encryption", "Verity & enkripsi"))
+                    SectionLabel(Lang.string(R.string.v2_verity_encryption))
                     Spacer(Modifier.height(2.dp))
                     for ((key, value) in controller.verity) {
                         KeyValueRow(label = key, value = value.ifBlank { "-" }, mono = true)
@@ -230,10 +219,7 @@ fun HomeScreen(
                 } else {
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        text = Lang.t(
-                            "Verity and encryption properties are not available yet.",
-                            "Info verity dan enkripsi belum tersedia."
-                        ),
+                        text = Lang.string(R.string.v2_verity_and_encryption_properties_are_not_available_yet),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -243,12 +229,12 @@ fun HomeScreen(
 
         item {
             Panel {
-                PanelHeader(title = Lang.t("Device details", "Detail perangkat"))
+                PanelHeader(title = Lang.string(R.string.v2_device_details))
                 Spacer(Modifier.height(4.dp))
                 KeyValueRow(Lang.t("Build", "Build"), device.build.ifBlank { "-" }, mono = true)
                 KeyValueRow(Lang.t("ABI", "ABI"), device.abi.ifBlank { "-" }, mono = true)
                 KeyValueRow(
-                    Lang.t("Partition path", "Lokasi partisi"),
+                    Lang.string(R.string.v2_partition_path),
                     device.partDir.ifBlank { "-" },
                     mono = true
                 )
@@ -257,25 +243,25 @@ fun HomeScreen(
 
         item {
             Panel {
-                PanelHeader(title = Lang.t("Recovery & maintenance", "Recovery & perawatan"))
+                PanelHeader(title = Lang.string(R.string.v2_recovery_maintenance))
                 Spacer(Modifier.height(4.dp))
                 KeyValueRow(
                     label = Lang.t("Recovery", "Recovery"),
                     value = recovery?.name ?: "—"
                 )
                 KeyValueRow(
-                    label = Lang.t("Detection source", "Sumber deteksi"),
+                    label = Lang.string(R.string.v2_detection_source),
                     value = recovery?.detectedBy ?: "-"
                 )
                 KeyValueRow(
-                    label = Lang.t("Backup folder", "Folder backup"),
+                    label = Lang.string(R.string.v2_backup_folder),
                     value = recovery?.let { info ->
                         if (info.isCustomRecovery) "${info.baseDir}/${info.serial}/" else "${info.baseDir}/"
                     } ?: "-",
                     mono = true
                 )
                 KeyValueRow(
-                    label = Lang.t("Backups / history", "Backup / riwayat"),
+                    label = Lang.string(R.string.v2_backups_history),
                     value = "${controller.recoveryBackups.size} / ${controller.history.size}"
                 )
                 Spacer(Modifier.height(10.dp))
@@ -284,19 +270,19 @@ fun HomeScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     SecondaryAction(
-                        text = Lang.t("Export diagnostics", "Ekspor diagnostik"),
+                        text = Lang.string(R.string.v2_export_diagnostics),
                         onClick = { controller.exportDiagnostics() },
                         modifier = Modifier.weight(1f)
                     )
                     SecondaryAction(
-                        text = Lang.t("Clear cache", "Hapus cache"),
+                        text = Lang.string(R.string.v2_clear_cache),
                         onClick = { controller.clearTempCache() },
                         modifier = Modifier.weight(1f)
                     )
                 }
                 Spacer(Modifier.height(8.dp))
                 DangerAction(
-                    text = Lang.t("Reboot device", "Mulai ulang perangkat"),
+                    text = Lang.string(R.string.v2_reboot_device),
                     onClick = { showReboot = true },
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -315,12 +301,9 @@ fun HomeScreen(
 
     if (showReboot) {
         ConfirmDialog(
-            title = Lang.t("Reboot device?", "Mulai ulang perangkat?"),
-            message = Lang.t(
-                "Make sure every flash or backup operation has finished before rebooting.",
-                "Pastikan semua proses flash atau backup sudah selesai sebelum memulai ulang perangkat."
-            ),
-            confirmLabel = Lang.t("Reboot now", "Mulai ulang sekarang"),
+            title = Lang.string(R.string.v2_reboot_device_question),
+            message = Lang.string(R.string.v2_make_sure_every_flash_or_backup_operation_has_finished_),
+            confirmLabel = Lang.string(R.string.v2_reboot_now),
             onConfirm = {
                 showReboot = false
                 controller.rebootDevice()
