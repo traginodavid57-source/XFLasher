@@ -29,19 +29,20 @@ internal fun SettingsScreen(
     contentBottom: androidx.compose.ui.unit.Dp,
     onLanguage: () -> Unit,
     onClearCache: () -> Unit,
+    controller: AppController,
 ) {
     val appearance = LocalAppearance.current
     val colors = MaterialTheme.colorScheme
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("xflasher_prefs", Context.MODE_PRIVATE) }
-    var fontSize by remember { mutableIntStateOf(prefs.getInt("terminal_font_size", 11)) }
+    val fontSize = controller.terminalFontSize
 
     @Composable
     fun Toggle(title: String, subtitle: String, key: String, default: Boolean) {
         var checked by remember { mutableStateOf(prefs.getBoolean(key, default)) }
         ToggleRow(title, subtitle, checked) {
             checked = it
-            prefs.edit().putBoolean(key, it).apply()
+            controller.setBoolPref(key, it)
         }
     }
 
@@ -72,8 +73,7 @@ internal fun SettingsScreen(
                     )
                 }
                 SettingRow(stringResource(R.string.ui_terminal_font_size), "${fontSize}sp", onClick = {
-                    fontSize = when (fontSize) { 11 -> 13; 13 -> 15; else -> 11 }
-                    prefs.edit().putInt("terminal_font_size", fontSize).apply()
+                    controller.cycleTerminalFont()
                 })
             }
 

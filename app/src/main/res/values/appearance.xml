@@ -21,4 +21,5 @@
     <string name="home_partitions">Partitions</string>
     <string name="slot_unknown">Unknown</string>
     <string name="slot_full_hash">Full SHA‑1 of the boot partition</string>
+    <string name="nav_tools">Tools</string>
 </resources>

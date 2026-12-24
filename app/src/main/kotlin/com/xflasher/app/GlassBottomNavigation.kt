@@ -26,6 +26,7 @@ import com.xflasher.app.glass.LiquidBottomTab
 import com.xflasher.app.glass.LiquidBottomTabs
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Backup
+import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.FlashOn
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Info
@@ -45,6 +46,7 @@ internal fun GlassBottomNavigation(
         NavItem(stringResource(R.string.backup_center_title), Icons.Filled.Backup),
         NavItem(stringResource(R.string.about_title), Icons.Filled.Info),
         NavItem(stringResource(R.string.nav_settings_short), Icons.Filled.Settings),
+        NavItem(stringResource(R.string.nav_tools), androidx.compose.material.icons.Icons.Filled.Build),
     )
     val appearance = LocalAppearance.current
     val colors = MaterialTheme.colorScheme
@@ -70,7 +72,7 @@ internal fun GlassBottomNavigation(
                     onClick = { onSelected(index) },
                     icon = item.icon,
                     label = item.label,
-                    modifier = Modifier.width(54.dp).semantics(mergeDescendants = true) {
+                    modifier = Modifier.width(46.dp).semantics(mergeDescendants = true) {
                         selected = index == selectedIndex
                         role = Role.Tab
                         onClick { onSelected(index); true }

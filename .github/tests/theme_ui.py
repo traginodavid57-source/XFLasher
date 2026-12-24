@@ -89,7 +89,7 @@ def prefs():
 def tab(index):
     labels = (
         ('Home', 'Beranda', 'Início'), ('Flash',), ('Backup',),
-        ('About', 'Tentang', 'Sobre'), ('Settings', 'Setelan', 'Ajustes'),
+        ('About', 'Tentang', 'Sobre'), ('Settings', 'Setelan', 'Ajustes'), ('Tools', 'Alat', 'Ferramentas'),
     )
     for node in nodes():
         if node.get('content-desc') in labels[index]:
@@ -99,7 +99,7 @@ def tab(index):
                 time.sleep(1)
                 return
     # On some API levels UIAutomator clips overlay bounds at the scroll viewport.
-    shell('input', 'tap', 102 + index * 129, 1420)
+    shell('input', 'tap', 96 + index * 105, 1420)
     time.sleep(1)
 
 
@@ -164,10 +164,9 @@ def check_wallpaper():
 def check():
     launch()
     shot('home')
-    locate('Device')
-    locate('Slot suffix')
-    locate('Root status')
-    for i, title in enumerate(['Flash Center', 'Backup Center', 'About XFLasher', 'Appearance'], 1):
+    locate('Home')
+    locate('Kernel')
+    for i, title in enumerate(['Flash', 'Backup & restore', 'About XFLasher', 'Appearance'], 1):
         tab(i)
         shot(['home', 'flash', 'backup', 'about', 'settings'][i])
         locate(title)
@@ -183,7 +182,7 @@ def check():
         tap_choice(mode, ("System default", "Light", "Dark"))
         assert prefs()['color_mode'] == value, prefs()
         shot(key)
-        for i, title in enumerate(['Root status', 'Flash Center', 'Backup Center', 'About XFLasher', 'Appearance']):
+        for i, title in enumerate(['Home', 'Flash', 'Backup & restore', 'About XFLasher', 'Appearance']):
             tab(i)
             locate(title)
             shot(f'{key}-{i}')

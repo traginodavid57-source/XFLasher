@@ -1,13 +1,5 @@
 package com.xflasher.app
 
-data class RiskInfo(
-    val bootloopPercent: Int,
-    val hardbrickPercent: Int,
-    val safePercent: Int,
-    val level: String,
-    val note: String
-)
-
 data class PartitionItem(
     val name: String,
     val label: String,
@@ -59,19 +51,40 @@ object FlashManager {
         val partDir = ShellHelper.getPartitionDir()
         val slot = ShellHelper.getSlotSuffix()
         val cleanName = partitionName.trim()
+        if (cleanName.isEmpty()) return Pair(partDir, "$partDir/")
+        if (cleanName.startsWith("/")) return Pair(partDir, cleanName)
 
-        var targetPart = cleanName
-        val needsSlot = slot.isNotEmpty() &&
-                !cleanName.endsWith("_a") &&
-                !cleanName.endsWith("_b") &&
-                cleanName != "super" &&
-                cleanName != "userdata" &&
-                cleanName != "metadata"
+        val hasSlotSuffix = cleanName.endsWith("_a") || cleanName.endsWith("_b")
+        val noSlot = cleanName == "super" || cleanName == "userdata" || cleanName == "metadata"
+        val candidates = linkedSetOf<String>()
+        if (slot.isNotEmpty() && !hasSlotSuffix && !noSlot) candidates.add("$cleanName$slot")
+        candidates.add(cleanName)
 
-        if (needsSlot) {
-            targetPart = "$cleanName$slot"
-        }
-        return Pair(partDir, "$partDir/$targetPart")
+        val dirs = linkedSetOf(
+            partDir,
+            "/dev/block/by-name",
+            "/dev/block/bootdevice/by-name",
+            "/dev/block/platform/bootdevice/by-name",
+            "/dev/block/platform/soc/by-name",
+            "/dev/block/mapper"
+        )
+        val paths = candidates.flatMap { c -> dirs.map { d -> "$d/$c" } }
+        val quotedPaths = paths.joinToString(" ") { "\"$it\"" }
+        val quotedNames = candidates.joinToString(" ") { "\"$it\"" }
+        val script = """
+            for p in $quotedPaths; do
+              if [ -b "${'$'}p" ]; then echo "${'$'}p"; exit 0; fi
+            done
+            for n in $quotedNames; do
+              p=${'$'}(find /dev/block -maxdepth 8 -name "${'$'}n" 2>/dev/null | head -n 1)
+              if [ -n "${'$'}p" ] && [ -b "${'$'}p" ]; then echo "${'$'}p"; exit 0; fi
+            done
+            exit 1
+        """.trimIndent()
+        val (code, out) = ShellHelper.runAsRoot(script)
+        val resolved = out.trim().lines().firstOrNull { it.isNotBlank() }
+        if (code == 0 && resolved != null) return Pair(partDir, resolved)
+        return Pair(partDir, "$partDir/${candidates.first()}")
     }
 
     fun getPartitionSize(partitionName: String): Long {
@@ -109,17 +122,16 @@ object FlashManager {
                 "xbl" -> " (Qualcomm)"
                 else -> ""
             }
-            val slotTag = if (slot.isNotEmpty() && p != "super") " [${slot.uppercase()}]" else ""
             val statusTag = if (detected) {
-                Lang.string(R.string.ui_detected)
+                Lang.t(" • Detected", " • Terdeteksi")
             } else {
-                Lang.string(R.string.ui_not_found)
+                Lang.t(" • Not found", " • Tidak ditemukan")
             }
 
             result.add(
                 PartitionItem(
                     name = actualName,
-                    label = "$p$extraTag$slotTag$statusTag",
+                    label = "$p$extraTag$statusTag",
                     detected = detected
                 )
             )
@@ -133,81 +145,14 @@ object FlashManager {
         val bootloader = when {
             found.any { it.startsWith("lk") } -> "MediaTek (lk)"
             found.any { it.startsWith("abl") || it.startsWith("xbl") } -> "Qualcomm (abl/xbl)"
-            else -> Lang.string(R.string.ui_not_detected)
+            else -> Lang.t("Not detected", "Tidak terdeteksi")
         }
-        val prefix = Lang.string(R.string.ui_detected_detail)
-        val none = Lang.string(R.string.ui_none)
-        val blLabel = Lang.string(R.string.ui_bootloader)
+        val prefix = Lang.t("Detected", "Terdeteksi")
+        val none = Lang.t("none", "tidak ada")
+        val blLabel = Lang.t("Bootloader", "Bootloader")
         return "$prefix (${found.size}): ${found.joinToString(", ").ifEmpty { none }}\n$blLabel: $bootloader"
     }
 
-    fun getRiskInfo(partitionName: String): RiskInfo {
-        val base = partitionName.trim().lowercase()
-            .removeSuffix("_a")
-            .removeSuffix("_b")
-
-        return when (base) {
-            "boot", "init_boot" -> RiskInfo(
-                bootloopPercent = 25,
-                hardbrickPercent = 5,
-                safePercent = 70,
-                level = Lang.string(R.string.ui_low_medium_risk),
-                note = Lang.string(R.string.ui_wrong_image_may_cause_bootloop_usually_recoverable)
-            )
-            "vendor_boot", "recovery" -> RiskInfo(
-                bootloopPercent = 35,
-                hardbrickPercent = 8,
-                safePercent = 57,
-                level = Lang.string(R.string.ui_medium_risk),
-                note = Lang.string(R.string.ui_incorrect_vendor_boot_recovery_image_can_cause)
-            )
-            "dtbo" -> RiskInfo(
-                bootloopPercent = 45,
-                hardbrickPercent = 10,
-                safePercent = 45,
-                level = Lang.string(R.string.ui_medium_high_risk),
-                note = Lang.string(R.string.ui_incompatible_dtbo_may_result_in_black_screen)
-            )
-            "vbmeta" -> RiskInfo(
-                bootloopPercent = 55,
-                hardbrickPercent = 15,
-                safePercent = 30,
-                level = Lang.string(R.string.ui_high_risk),
-                note = Lang.string(R.string.ui_wrong_vbmeta_may_trigger_verity_error_bootloop)
-            )
-            "modem" -> RiskInfo(
-                bootloopPercent = 65,
-                hardbrickPercent = 20,
-                safePercent = 15,
-                level = Lang.string(R.string.ui_very_high_risk),
-                note = Lang.string(R.string.ui_flashing_wrong_modem_can_cause_signal_imei)
-            )
-            "lk", "abl", "xbl", "xbl_config" -> RiskInfo(
-                bootloopPercent = 20,
-                hardbrickPercent = 90,
-                safePercent = 5,
-                level = Lang.string(R.string.ui_critical_hard_brick_edl_risk),
-                note = Lang.string(R.string.ui_bootloader_partition_lk_abl_xbl_wrong_file)
-            )
-            else -> RiskInfo(
-                bootloopPercent = 50,
-                hardbrickPercent = 25,
-                safePercent = 25,
-                level = Lang.string(R.string.ui_high_risk_custom_partition),
-                note = Lang.string(R.string.ui_non_standard_partition_make_sure_you_know)
-            )
-        }
-    }
-
-    fun getAnyKernelRisk(): RiskInfo {
-        return RiskInfo(
-            bootloopPercent = 30,
-            hardbrickPercent = 5,
-            safePercent = 65,
-            level = Lang.string(R.string.ui_low_medium_risk),
-            note = Lang.string(R.string.ui_anykernel3_patches_kernel_boot_automatically_if_incompatible)
-        )
-    }
 }
 
 object BackupManager {
@@ -244,7 +189,7 @@ object BackupManager {
             val (code, _) = ShellHelper.runAsRoot("[ -d \"/storage/emulated/0/$folder\" ] && echo ok")
             if (code == 0) {
                 detectedName = name
-                detectedBy = Lang.string(R.string.ui_storage_folder, folder)
+                detectedBy = Lang.t("Storage folder /$folder", "Folder penyimpanan /$folder")
                 break
             }
         }
@@ -264,15 +209,15 @@ object BackupManager {
                 val l = line.trim()
                 if (l.startsWith("ORANGEFOX:")) {
                     detectedName = "OrangeFox"
-                    detectedBy = Lang.string(R.string.ui_property_ro_orangefox_version)
+                    detectedBy = Lang.t("Property ro.orangefox.version", "Properti ro.orangefox.version")
                     break
                 } else if (l.startsWith("PBRP:")) {
                     detectedName = "PBRP"
-                    detectedBy = Lang.string(R.string.ui_property_ro_pbrp_version)
+                    detectedBy = Lang.t("Property ro.pbrp.version", "Properti ro.pbrp.version")
                     break
                 } else if (l.startsWith("TWRP:")) {
                     detectedName = "TWRP"
-                    detectedBy = Lang.string(R.string.ui_property_ro_twrp_version)
+                    detectedBy = Lang.t("Property ro.twrp.version", "Properti ro.twrp.version")
                     break
                 }
             }
@@ -303,7 +248,7 @@ object BackupManager {
                 val hit = sigOut.trim()
                 if (hit.isNotEmpty()) {
                     detectedName = hit
-                    detectedBy = Lang.string(R.string.ui_partition_signature, part)
+                    detectedBy = Lang.t("Recovery signature on $part", "Ciri recovery di partisi $part")
                     break
                 }
             }
@@ -320,12 +265,12 @@ object BackupManager {
                 l.contains("TWRP", true) -> "TWRP"
                 else -> ""
             }
-            if (detectedName.isNotEmpty()) detectedBy = Lang.string(R.string.ui_recovery_log)
+            if (detectedName.isNotEmpty()) detectedBy = Lang.t("Recovery log", "Log recovery")
         }
 
         if (detectedName.isEmpty()) {
-            detectedName = Lang.string(R.string.ui_no_custom_recovery_stock)
-            detectedBy = Lang.string(R.string.ui_no_recovery_signature_detected)
+            detectedName = Lang.t("No Custom Recovery (Stock)", "Tanpa custom recovery (stock)")
+            detectedBy = Lang.t("No recovery signature detected", "Ciri recovery tidak ditemukan")
             isCustom = false
         }
 
@@ -340,7 +285,7 @@ object BackupManager {
             name = detectedName,
             baseDir = baseDir,
             serial = serial,
-            detectedBy = detectedBy.ifEmpty { "Default" },
+            detectedBy = detectedBy.ifEmpty { Lang.t("Default", "Bawaan") },
             isCustomRecovery = isCustom
         )
     }
@@ -375,7 +320,7 @@ object BackupManager {
                         folderName = folderName,
                         fullPath = folder,
                         partitions = parts,
-                        recoveryType = Lang.string(R.string.ui_standard_backup),
+                        recoveryType = Lang.t("Standard Backup", "Backup standar"),
                         isStandardBackup = true
                     )
                 )
