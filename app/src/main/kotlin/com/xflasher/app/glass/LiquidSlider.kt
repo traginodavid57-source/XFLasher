@@ -173,7 +173,8 @@ fun LiquidSlider(
                 .size(40.dp, 48.dp),
             contentAlignment = Alignment.Center,
         ) {
-            Box(Modifier.drawBackdrop(
+            Box(
+                Modifier.drawBackdrop(
                     backdrop = rememberCombinedBackdrop(
                         backdrop,
                         rememberBackdrop(trackBackdrop) { drawBackdrop ->
@@ -229,6 +230,7 @@ fun LiquidSlider(
                     }
                 )
                 .size(40f.dp, 24f.dp)
+            )
         )
     }
 }
