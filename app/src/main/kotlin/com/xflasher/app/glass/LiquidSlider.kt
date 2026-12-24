@@ -231,6 +231,6 @@ fun LiquidSlider(
                 )
                 .size(40f.dp, 24f.dp)
             )
-        )
+        }
     }
 }
