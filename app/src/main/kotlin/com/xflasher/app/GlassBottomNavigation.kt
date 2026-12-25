@@ -169,7 +169,8 @@ private fun MaterialBar(
     }
     val modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp)
         .widthIn(max = 520.dp).fillMaxWidth()
-        .frostedBar(backdrop, colors.surfaceContainerHigh, if (expressive) 32.dp else 40.dp)
+        .height(if (expressive) 64.dp else 60.dp)
+        .frostedBar(backdrop, colors.surfaceContainerHigh, if (expressive) 24.dp else 28.dp)
     val insets = WindowInsets(0, 0, 0, 0)
     MaterialTheme(colorScheme = colors) {
         if (expressive) {
@@ -178,7 +179,7 @@ private fun MaterialBar(
                     ShortNavigationBarItem(
                         selected = index == selectedIndex,
                         onClick = { onSelected(index) },
-                        icon = { Icon(item.icon, item.label) },
+                        icon = { Icon(item.icon, item.label, Modifier.size(24.dp)) },
                         label = { Text(item.caption, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         iconPosition = NavigationItemIconPosition.Top,
                     )
