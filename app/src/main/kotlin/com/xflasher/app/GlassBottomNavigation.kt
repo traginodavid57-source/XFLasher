@@ -63,6 +63,7 @@ internal fun GlassBottomNavigation(
         NavItem(stringResource(R.string.nav_settings_short), Icons.Filled.Settings),
     )
     val colors = MaterialTheme.colorScheme
+    val showLabels = LocalAppearance.current.navigationLabels
     when (style) {
         NavStyle.HYPEROS_3 -> {
             MiuixBar(items, selectedIndex, onSelected, backdrop)
@@ -70,8 +71,8 @@ internal fun GlassBottomNavigation(
         }
         NavStyle.HYPEROS_4 -> {
             GlassNavigationBar(
-                items = remember(items) {
-                    items.map { GlassNavigationItem(it.icon, it.caption, it.label) }
+                items = remember(items, showLabels) {
+                    items.map { GlassNavigationItem(it.icon, if (showLabels) it.caption else "", it.label) }
                 },
                 selectedIndex = selectedIndex,
                 onSelect = onSelected,
@@ -98,7 +99,10 @@ internal fun GlassBottomNavigation(
                 onClick = { onSelected(index) },
                 modifier = Modifier.semantics { selected = active },
             ) {
-                Icon(item.icon, item.label, Modifier.size(26.dp), tint)
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(item.icon, item.label, Modifier.size(26.dp), tint)
+                    if (showLabels) Text(item.caption, fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
             }
         }
     }
@@ -145,7 +149,7 @@ private fun MiuixBar(
                     selected = index == selectedIndex,
                     onClick = { onSelected(index) },
                     icon = item.icon,
-                    label = item.label,
+                    label = if (LocalAppearance.current.navigationLabels) item.caption else "",
                     modifier = Modifier.width(width),
                 )
             }
@@ -192,7 +196,7 @@ private fun MaterialBar(
                         ) {
                             Icon(item.icon, item.label, Modifier.size(24.dp), tint)
                         }
-                        Text(item.caption, fontSize = 10.sp, maxLines = 1,
+                        if (LocalAppearance.current.navigationLabels) Text(item.caption, fontSize = 10.sp, maxLines = 1,
                             overflow = TextOverflow.Ellipsis, color = colors.onSurface)
                     }
                 }
@@ -204,6 +208,7 @@ private fun MaterialBar(
                         selected = index == selectedIndex,
                         onClick = { onSelected(index) },
                         icon = { Icon(item.icon, item.label) },
+                        label = if (LocalAppearance.current.navigationLabels) ({ Text(item.caption, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }) else null,
                     )
                 }
             }
