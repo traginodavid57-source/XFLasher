@@ -42,7 +42,11 @@ object Lang {
         prefs.edit().putString(KEY, tag).apply()
     }
 
-    fun t(en: String, id: String): String = if (getLanguage() == "id") id else en
+    fun t(en: String, id: String, pt: String = en): String = when (getLanguage()) {
+        "id" -> id
+        "pt-BR" -> pt
+        else -> en
+    }
 
     fun getLanguage(): String = prefs.getString(KEY, "en") ?: "en"
     fun displayName(): String = names[tags.indexOf(getLanguage()).coerceAtLeast(0)]
