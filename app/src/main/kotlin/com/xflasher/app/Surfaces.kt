@@ -61,10 +61,10 @@ internal fun Panel(
     val panel = if (backdrop == null) outer else outer.drawBackdrop(
         backdrop = backdrop,
         shape = { shape },
-        effects = { blur(14.dp.toPx()) },
+        effects = { blur((if (style == UiStyle.MIUIX) 28.dp else 14.dp).toPx()) },
         highlight = null,
         shadow = null,
-        onDrawSurface = { drawRect(surface.copy(alpha = .78f)) },
+        onDrawSurface = { drawRect(surface.copy(alpha = if (style == UiStyle.MIUIX) .65f else .78f)) },
     )
     when (style) {
         UiStyle.GLASS -> Column(
