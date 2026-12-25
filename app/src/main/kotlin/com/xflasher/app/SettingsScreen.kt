@@ -74,10 +74,11 @@ internal fun SettingsScreen(
                         appearance::enableEffects,
                     )
                 }
-                ToggleRow(
-                    if (Lang.getLanguage() == "pt-BR") "Mostrar nomes na barra flutuante" else Lang.t("Show navigation labels", "Tampilkan label navigasi"),
-                    if (Lang.getLanguage() == "pt-BR") "Exibe os nomes abaixo dos ícones" else Lang.t("Show names below icons", "Tampilkan nama di bawah ikon"),
-                    appearance.navigationLabels, appearance::enableNavigationLabels,
+                ChoiceRow(
+                    if (Lang.getLanguage() == "pt-BR") "Nomes na barra flutuante" else Lang.t("Navigation labels", "Label navigasi"),
+                    if (Lang.getLanguage() == "pt-BR") listOf("Somente ícones", "Nomes abaixo", "Nome lateral expansível")
+                    else listOf(Lang.t("Icons only", "Ikon saja"), Lang.t("Labels below", "Label di bawah"), Lang.t("Expandable side label", "Label samping")),
+                    appearance.navigationLabelMode, appearance::selectNavigationLabelMode,
                 )
                 val pt = Lang.getLanguage() == "pt-BR"
                 ToggleRow(
