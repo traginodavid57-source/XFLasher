@@ -97,3 +97,8 @@ Rollback: git revert --no-commit 5d5abfa..HEAD && git commit.
 - Debug 914b5d1 compilado no Termux com SDK 36, Build Tools 36 e aapt2 local. APK íntegro, assinatura v2 verificada e SHA-256 do binário embarcado confirmado. Última revisão compilada 914b5d1.
 - Pendentes a matriz de emuladores, inspeção visual em hardware e revisão dos textos secundários e do terminal que ainda usam inglês como fallback em pt-BR. Sem operações reais em partições.
 - Para reverter a integração inteira, em uma árvore limpa na branch de desenvolvimento, execute `git revert --no-commit 9b55a07..HEAD` e revise antes de criar o commit. Se houver mudanças posteriores, limite o intervalo ao último commit desta integração.
+
+## Refinamento da interface 2.0
+- 8db61a4 adicionou ícones vetoriais na aba Sobre, retirou a faixa de Configurações e limitou a opacidade global do wallpaper para contraste. O controle de fonte usa AppSlider de 10 a 24 sp, com prévia, passos de 1 sp e a mesma chave terminal_font_size.
+- 2da807f centralizou os seletores em SelectionSheet.kt. O backdrop captura o app e a barra enquanto o menu está aberto. Liquid Glass usa a mesma janela, com lente na API 33 ou superior. Miuix usa WindowBottomSheet e Material 3 usa ModalBottomSheet. O blur depende de aceleração gráfica e API 31 ou superior. A origem da imagem é salva após importação bem-sucedida.
+- Debug 2da807f compilado no Termux, assinatura v2 verificada, 174 chaves v2 em cada idioma, sintaxe de theme_ui.py e git diff --check aprovados. O teste cobre os menus, a fonte e o wallpaper. Pendente execução em emulador ou aparelho, incluindo captura entre janelas, fluidez, rotação, persistência, screenshots e logcat. ADB sem dispositivos. Nenhuma operação de flash executada.
