@@ -185,14 +185,22 @@ private fun MiuixBar(
     backdrop: Backdrop?,
 ) {
     val colors = MaterialTheme.colorScheme
+    val appearance = LocalAppearance.current
+    val shape = RoundedCornerShape(24.dp)
+    val optical = if (backdrop != null && appearance.cardEffects) Modifier.drawBackdrop(
+        backdrop = backdrop,
+        shape = { shape },
+        effects = { if (appearance.cardBlur > 0f) blur(appearance.cardBlur.dp.toPx()) },
+        onDrawSurface = { drawRect(colors.surfaceContainer.copy(alpha = 1f - appearance.cardTransparency / 100f)) },
+    ) else Modifier.clip(shape).background(colors.surfaceContainer)
     BoxWithConstraints(Modifier.padding(horizontal = 8.dp, vertical = 8.dp).widthIn(max = 520.dp).fillMaxWidth()) {
         // Miuix reserves 12 dp at both ends and between destinations.
         val width = (maxWidth - 12.dp * (items.size + 1)) / items.size
         FloatingNavigationBar(
-            modifier = Modifier.frostedBar(backdrop, colors.surfaceContainer, 24.dp),
+            modifier = optical,
             color = Color.Transparent,
             cornerRadius = 24.dp,
-            shadowElevation = if (backdrop == null) 1.dp else 0.dp,
+            shadowElevation = if (backdrop == null || !appearance.cardEffects) 1.dp else 0.dp,
             defaultWindowInsetsPadding = false,
         ) {
             items.forEachIndexed { index, item ->
