@@ -54,7 +54,7 @@ fun BackupScreen(controller: AppController) {
                 if (file != null) {
                     restoreFile = file
                 } else {
-                    controller.message = Lang.t("Could not read backup file", "Gagal membaca file backup")
+                    controller.message = Lang.t("Could not read backup file", "Gagal membaca file backup", "Não foi possível ler o arquivo de backup")
                 }
             }
         }
@@ -75,13 +75,13 @@ fun BackupScreen(controller: AppController) {
         item {
             MuiTabRow {
                 MuiTab(
-                    text = Lang.t("Recovery", "Recovery"),
+                    text = Lang.t("Recovery", "Recovery", "Recovery"),
                     selected = controller.backupSection == BackupSection.RECOVERY,
                     onClick = { controller.backupSection = BackupSection.RECOVERY },
                     modifier = Modifier.weight(1f)
                 )
                 MuiTab(
-                    text = Lang.t("Partition files", "File partisi"),
+                    text = Lang.t("Partition files", "File partisi", "Arquivos de partições"),
                     selected = controller.backupSection == BackupSection.ENGINE,
                     onClick = { controller.backupSection = BackupSection.ENGINE },
                     modifier = Modifier.weight(1f)
@@ -127,9 +127,9 @@ fun BackupScreen(controller: AppController) {
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     } else {
-                        KeyValueRow(Lang.t("Recovery", "Recovery"), info.name)
+                        KeyValueRow(Lang.t("Recovery", "Recovery", "Recovery"), info.name)
                         KeyValueRow(Lang.string(R.string.v2_detection_source), info.detectedBy)
-                        KeyValueRow(Lang.t("Serial", "Serial"), info.serial, mono = true)
+                        KeyValueRow(Lang.t("Serial", "Serial", "Número de série"), info.serial, mono = true)
                         KeyValueRow(
                             Lang.string(R.string.v2_backup_folder),
                             if (info.isCustomRecovery) "${info.baseDir}/${info.serial}/" else "${info.baseDir}/",
@@ -138,7 +138,7 @@ fun BackupScreen(controller: AppController) {
                     }
                     Spacer(Modifier.height(8.dp))
                     SecondaryAction(
-                        text = Lang.t("Re-detect recovery & load backups", "Deteksi ulang & muat backup"),
+                        text = Lang.t("Re-detect recovery & load backups", "Deteksi ulang & muat backup", "Detectar recovery novamente e carregar backups"),
                         onClick = { controller.refreshRecovery() },
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -150,10 +150,7 @@ fun BackupScreen(controller: AppController) {
                     PanelHeader(title = Lang.string(R.string.v2_create_recovery_backup))
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        text = Lang.t(
-                            "Saved as .emmc.win for custom recovery or .img for stock recovery, with SHA256 checksum and partition metadata.",
-                            "Disimpan sebagai .emmc.win untuk custom recovery atau .img untuk recovery bawaan, lengkap dengan checksum SHA256 dan metadata partisi."
-                        ),
+                        text = Lang.t("Saved as .emmc.win for custom recovery or .img for stock recovery, with SHA256 checksum and partition metadata.", "Disimpan sebagai .emmc.win untuk custom recovery atau .img untuk recovery bawaan, lengkap dengan checksum SHA256 dan metadata partisi.", "Salvo como .emmc.win para recovery personalizado ou .img para recovery original, com checksum SHA256 e metadados da partição."),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -169,7 +166,7 @@ fun BackupScreen(controller: AppController) {
                     }
                     Spacer(Modifier.height(8.dp))
                     PrimaryAction(
-                        text = Lang.t("Start backup", "Mulai backup"),
+                        text = Lang.t("Start backup", "Mulai backup", "Iniciar backup"),
                         onClick = { controller.startRecoveryBackup() },
                         enabled = controller.recoveryInfo != null && controller.selectedRecoveryParts.isNotEmpty(),
                         modifier = Modifier.fillMaxWidth()
@@ -200,10 +197,7 @@ fun BackupScreen(controller: AppController) {
                     Panel {
                         EmptyState(
                             title = Lang.string(R.string.v2_no_backups_yet),
-                            body = Lang.t(
-                                "Backups created by XFLasher or your recovery will appear here.",
-                                "Backup dari XFLasher atau recovery akan muncul di sini."
-                            )
+                            body = Lang.t("Backups created by XFLasher or your recovery will appear here.", "Backup dari XFLasher atau recovery akan muncul di sini.", "Os backups criados pelo XFlasher ou pelo recovery aparecerão aqui.")
                         )
                     }
                 }
@@ -256,10 +250,7 @@ fun BackupScreen(controller: AppController) {
                     PanelHeader(title = Lang.string(R.string.v2_backup_partition_to_file))
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        text = Lang.t(
-                            "Saves a partition to /sdcard/XFLasher_Backups with optional gzip compression and a SHA256 checksum file.",
-                            "Menyimpan partisi ke /sdcard/XFLasher_Backups dengan kompresi gzip opsional dan file checksum SHA256."
-                        ),
+                        text = Lang.t("Saves a partition to /sdcard/XFLasher_Backups with optional gzip compression and a SHA256 checksum file.", "Menyimpan partisi ke /sdcard/XFLasher_Backups dengan kompresi gzip opsional dan file checksum SHA256.", "Salva uma partição em /sdcard/XFLasher_Backups com compactação gzip opcional e um arquivo de checksum SHA256."),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -267,21 +258,18 @@ fun BackupScreen(controller: AppController) {
                     XFTextField(
                         value = enginePartition,
                         onValueChange = { enginePartition = it },
-                        label = Lang.t("Partition name", "Nama partisi"),
+                        label = Lang.t("Partition name", "Nama partisi", "Nome da partição"),
                         placeholder = "boot / init_boot / vendor_boot"
                     )
                     SwitchRow(
                         title = Lang.string(R.string.v2_compress_with_gzip),
-                        subtitle = Lang.t(
-                            "Saves space; keeps raw .img when disabled",
-                            "Menghemat ruang; simpan .img apa adanya jika dimatikan"
-                        ),
+                        subtitle = Lang.t("Saves space; keeps raw .img when disabled", "Menghemat ruang; simpan .img apa adanya jika dimatikan", "Economiza espaço; mantém o .img bruto quando desativado"),
                         checked = engineCompress,
                         onCheckedChange = { engineCompress = it }
                     )
                     Spacer(Modifier.height(6.dp))
                     PrimaryAction(
-                        text = Lang.t("Start partition backup", "Mulai backup partisi"),
+                        text = Lang.t("Start partition backup", "Mulai backup partisi", "Iniciar backup da partição"),
                         onClick = { controller.startEngineBackup(enginePartition, engineCompress) },
                         enabled = enginePartition.isNotBlank(),
                         modifier = Modifier.fillMaxWidth()
@@ -294,10 +282,7 @@ fun BackupScreen(controller: AppController) {
                     PanelHeader(title = Lang.string(R.string.v2_restore_from_backup_file))
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        text = Lang.t(
-                            "Restores an .img or .img.gz backup with header, size, and optional checksum validation.",
-                            "Memulihkan file .img atau .img.gz dengan validasi header, ukuran, dan checksum opsional."
-                        ),
+                        text = Lang.t("Restores an .img or .img.gz backup with header, size, and optional checksum validation.", "Memulihkan file .img atau .img.gz dengan validasi header, ukuran, dan checksum opsional.", "Restaura um backup .img ou .img.gz com validação de cabeçalho, tamanho e checksum opcional."),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -309,7 +294,7 @@ fun BackupScreen(controller: AppController) {
                         Spacer(Modifier.height(4.dp))
                     }
                     SecondaryAction(
-                        text = Lang.t("Select backup file", "Pilih file backup"),
+                        text = Lang.t("Select backup file", "Pilih file backup", "Selecionar arquivo de backup"),
                         onClick = { restoreFilePicker.launch("*/*") },
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -324,14 +309,11 @@ fun BackupScreen(controller: AppController) {
                     XFTextField(
                         value = restoreSha,
                         onValueChange = { restoreSha = it },
-                        label = Lang.t("Expected SHA256 (optional)", "SHA256 pembanding (opsional)")
+                        label = Lang.t("Expected SHA256 (optional)", "SHA256 pembanding (opsional)", "SHA256 esperado (opcional)")
                     )
                     SwitchRow(
                         title = Lang.string(R.string.v2_force_restore),
-                        subtitle = Lang.t(
-                            "Ignore checksum mismatch and partition size limit",
-                            "Lewati cek checksum dan batas ukuran partisi"
-                        ),
+                        subtitle = Lang.t("Ignore checksum mismatch and partition size limit", "Lewati cek checksum dan batas ukuran partisi", "Ignorar divergência de checksum e limite de tamanho da partição"),
                         checked = restoreForce,
                         onCheckedChange = { restoreForce = it }
                     )
@@ -366,7 +348,7 @@ fun BackupScreen(controller: AppController) {
                 "Backup: ${toRestore.folderName}\nPartitions: ${toRestore.partitions.joinToString(", ")}\nPath: ${toRestore.fullPath}\n\nThis writes the saved partitions back to the device.",
                 "Backup: ${toRestore.folderName}\nPartisi: ${toRestore.partitions.joinToString(", ")}\nLokasi: ${toRestore.fullPath}\n\nTindakan ini menulis ulang partisi yang tersimpan ke perangkat."
             ),
-            confirmLabel = Lang.t("Restore now", "Pulihkan sekarang"),
+            confirmLabel = Lang.t("Restore now", "Pulihkan sekarang", "Restaurar agora"),
             onConfirm = {
                 restoreTarget = null
                 controller.restoreRecoveryBackup(toRestore)
@@ -380,10 +362,7 @@ fun BackupScreen(controller: AppController) {
     if (toDelete != null) {
         ConfirmDialog(
             title = Lang.string(R.string.v2_delete_backup_question),
-            message = Lang.t(
-                "This removes ${toDelete.folderName} from ${toDelete.fullPath}. The action cannot be undone.",
-                "Menghapus ${toDelete.folderName} dari ${toDelete.fullPath}. Tindakan ini tidak dapat dibatalkan."
-            ),
+            message = Lang.t("This removes ${toDelete.folderName} from ${toDelete.fullPath}. The action cannot be undone.", "Menghapus ${toDelete.folderName} dari ${toDelete.fullPath}. Tindakan ini tidak dapat dibatalkan.", "Isso remove ${toDelete.folderName} de ${toDelete.fullPath}. A ação não pode ser desfeita."),
             confirmLabel = Lang.string(R.string.v2_delete),
             onConfirm = {
                 deleteTarget = null
