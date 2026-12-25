@@ -23,6 +23,7 @@ import top.yukonga.miuix.kmp.glass.GlassNavigationItem
 import top.yukonga.miuix.kmp.glass.GlassNavigationBarDefaults
 import top.yukonga.miuix.kmp.glass.glassPanel
 import top.yukonga.miuix.kmp.material.GlassShape
+import top.yukonga.miuix.kmp.material.GlassShadows
 import androidx.compose.foundation.shape.CornerSize
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.material.GlassDefaults
@@ -356,6 +357,8 @@ private fun ExpandableNavigation(
         style = GlassDefaults.style(dark),
         material = GlassNavigationBarDefaults.material(),
         stroke = GlassNavigationBarDefaults.stroke(),
+        shadow = GlassShadows.Float,
+        shading = false,
     ) else if (backdrop != null && appearance.cardEffects) Modifier.drawBackdrop(
         backdrop = backdrop,
         shape = { shape },
