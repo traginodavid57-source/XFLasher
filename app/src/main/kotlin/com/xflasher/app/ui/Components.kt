@@ -1,6 +1,7 @@
 package com.xflasher.app.ui
 
 import com.xflasher.app.R
+import com.xflasher.app.actionButtonShape
 import com.xflasher.app.GlassToggle
 import com.xflasher.app.LocalAppearance
 import com.xflasher.app.UiStyle
@@ -281,8 +282,8 @@ fun PrimaryAction(
     Button(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.heightIn(min = 44.dp),
-        shape = RoundedCornerShape(6.dp),
+        modifier = modifier.heightIn(min = 48.dp),
+        shape = actionButtonShape(),
         colors = ButtonDefaults.buttonColors(
             containerColor = MaterialTheme.colorScheme.primary,
             contentColor = MaterialTheme.colorScheme.onPrimary
@@ -305,11 +306,11 @@ fun SecondaryAction(
     OutlinedButton(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.heightIn(min = 44.dp),
-        shape = RoundedCornerShape(6.dp),
+        modifier = modifier.heightIn(min = 48.dp),
+        shape = actionButtonShape(),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.7f)),
         colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
-        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 9.dp)
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 9.dp)
     ) {
         ActionLabel(text = text, icon = icon)
     }
@@ -326,11 +327,11 @@ fun DangerAction(
     OutlinedButton(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.heightIn(min = 44.dp),
-        shape = RoundedCornerShape(6.dp),
+        modifier = modifier.heightIn(min = 48.dp),
+        shape = actionButtonShape(),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.55f)),
         colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 9.dp)
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 9.dp)
     ) {
         ActionLabel(text = text, icon = icon)
     }
@@ -339,13 +340,14 @@ fun DangerAction(
 @Composable
 private fun ActionLabel(text: String, icon: ImageVector?) {
     if (icon != null) {
-        Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(17.dp))
+        Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(6.dp))
     }
     Text(
         text = text,
         style = MaterialTheme.typography.labelLarge,
-        maxLines = 1,
+        maxLines = 2,
+        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         overflow = TextOverflow.Ellipsis
     )
 }
@@ -813,13 +815,13 @@ fun ConfirmDialog(
             if (danger) {
                 Button(
                     onClick = onConfirm,
-                    shape = RoundedCornerShape(6.dp),
+                    shape = actionButtonShape(),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.error,
                         contentColor = MaterialTheme.colorScheme.onError
                     ),
                     elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp, 0.dp, 0.dp),
-                    modifier = Modifier.heightIn(min = 44.dp)
+                    modifier = Modifier.heightIn(min = 48.dp)
                 ) {
                     Text(text = confirmLabel, style = MaterialTheme.typography.labelLarge)
                 }
@@ -828,7 +830,7 @@ fun ConfirmDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 44.dp)) {
+            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
                 Text(dismissLabel, style = MaterialTheme.typography.labelLarge)
             }
         }

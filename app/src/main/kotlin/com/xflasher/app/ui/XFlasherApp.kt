@@ -72,6 +72,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.xflasher.app.AppController
 import com.xflasher.app.Lang
 import com.xflasher.app.R
+import com.xflasher.app.actionButtonShape
 import com.xflasher.app.TerminalState
 
 import com.xflasher.app.*
@@ -360,16 +361,16 @@ private fun TerminalDialog(controller: AppController, state: TerminalState) {
                             onClick = {
                                 controller.copyText("XFLasher Log", state.lines.joinToString("\n"))
                             },
-                            shape = RoundedCornerShape(6.dp),
-                            modifier = Modifier.weight(1f).heightIn(min = 44.dp)
+                            shape = actionButtonShape(),
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                         ) {
                             Text(Lang.string(R.string.v2_copy_log), style = MaterialTheme.typography.labelLarge)
                         }
                         if (!state.running && state.success == true) {
                             OutlinedButton(
                                 onClick = { controller.rebootDevice() },
-                                shape = RoundedCornerShape(6.dp),
-                                modifier = Modifier.weight(1f).heightIn(min = 44.dp)
+                                shape = actionButtonShape(),
+                                modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                             ) {
                                 Text(Lang.string(R.string.v2_reboot), style = MaterialTheme.typography.labelLarge)
                             }
@@ -379,8 +380,8 @@ private fun TerminalDialog(controller: AppController, state: TerminalState) {
                     Button(
                         onClick = { controller.dismissTerminal() },
                         enabled = !state.running,
-                        shape = RoundedCornerShape(6.dp),
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 46.dp)
+                        shape = actionButtonShape(),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                     ) {
                         Text(
                             style = MaterialTheme.typography.labelLarge,

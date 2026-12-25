@@ -8,6 +8,7 @@ import com.kyant.backdrop.backdrops.rememberCanvasBackdrop
 import com.xflasher.app.glass.LiquidSlider
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.dp
 import androidx.compose.material3.*
@@ -101,6 +102,13 @@ internal fun XFlasherTheme(content: @Composable () -> Unit) {
     }
 }
 
+@Composable
+internal fun actionButtonShape() = when (LocalAppearance.current.style) {
+    UiStyle.MATERIAL -> CircleShape
+    UiStyle.MIUIX -> RoundedCornerShape(ButtonDefaults.CornerRadius)
+    UiStyle.GLASS -> RoundedCornerShape(16.dp)
+}
+
 internal enum class ButtonRole { PRIMARY, SECONDARY, DESTRUCTIVE }
 
 @Composable
@@ -125,7 +133,7 @@ internal fun AppButton(
             },
         )
         else -> {
-            val shape = RoundedCornerShape(10.dp)
+            val shape = actionButtonShape()
             when (role) {
                 ButtonRole.PRIMARY -> Button(onClick, modifier, enabled, shape) { Text(label) }
                 ButtonRole.SECONDARY -> FilledTonalButton(onClick, modifier, enabled, shape) { Text(label) }
