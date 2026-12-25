@@ -48,7 +48,7 @@ internal class Appearance(private val prefs: SharedPreferences) {
     val navigationLabels get() = navigationLabelMode == 1
     fun selectNavigationLabelMode(value: Int) {
         navigationLabelMode = value.coerceIn(0, 2)
-        prefs.edit().putInt("navigation_label_mode", navigationLabelMode).apply()
+        saveProfile()
     }
     var cardEffects by mutableStateOf(prefs.getBoolean("card_effects", true))
         private set
@@ -59,12 +59,12 @@ internal class Appearance(private val prefs: SharedPreferences) {
 
     fun enableCardEffects(value: Boolean) {
         cardEffects = value
-        prefs.edit().putBoolean("card_effects", value).apply()
+        saveProfile()
     }
     fun changeCardBlur(value: Float) { cardBlur = value.coerceIn(0f, 60f) }
     fun changeCardTransparency(value: Float) { cardTransparency = value.coerceIn(0f, 100f) }
     fun saveCardEffects() {
-        prefs.edit().putFloat("card_blur", cardBlur).putFloat("card_transparency", cardTransparency).apply()
+        saveProfile()
     }
     // Older versions used the effects flag as the entire style selector.
     var style by mutableStateOf(UiStyle.entries.find { it.name == prefs.getString("ui_style", null) }
@@ -95,8 +95,29 @@ internal class Appearance(private val prefs: SharedPreferences) {
         UiStyle.GLASS -> NavStyle.GLASS
     }
 
+    private fun profileKey() = "appearance_${style.name}_${navigation.name}_"
+
+    private fun saveProfile() {
+        val key = profileKey()
+        prefs.edit().putInt(key + "labels", navigationLabelMode)
+            .putBoolean(key + "effects", cardEffects)
+            .putFloat(key + "blur", cardBlur)
+            .putFloat(key + "transparency", cardTransparency).apply()
+    }
+
+    private fun loadProfile() {
+        val key = profileKey()
+        navigationLabelMode = prefs.getInt(key + "labels", prefs.getInt("navigation_label_mode", if (prefs.getBoolean("navigation_labels", true)) 1 else 0)).coerceIn(0, 2)
+        cardEffects = prefs.getBoolean(key + "effects", prefs.getBoolean("card_effects", true))
+        cardBlur = prefs.getFloat(key + "blur", prefs.getFloat("card_blur", 28f)).coerceIn(0f, 60f)
+        cardTransparency = prefs.getFloat(key + "transparency", prefs.getFloat("card_transparency", 55f)).coerceIn(0f, 100f)
+    }
+
+    init { loadProfile() }
+
     fun selectNavigation(value: NavStyle) {
-        if (value !in navOptions || style == UiStyle.GLASS) return
+        if (value !in navOptions || style == UiStyle.GLASS || value == navigation) return
+        saveProfile()
         val key = if (style == UiStyle.MIUIX) {
             miuixNav = value
             "nav_miuix"
@@ -105,6 +126,7 @@ internal class Appearance(private val prefs: SharedPreferences) {
             "nav_material"
         }
         prefs.edit().putString(key, value.name).apply()
+        loadProfile()
     }
 
     val dark: Boolean
@@ -112,7 +134,10 @@ internal class Appearance(private val prefs: SharedPreferences) {
     val glass get() = style == UiStyle.GLASS && Build.VERSION.SDK_INT >= 31
 
     fun selectStyle(value: UiStyle) {
+        if (style == value) return
+        saveProfile()
         style = value
+        loadProfile()
         prefs.edit().putString("ui_style", value.name).apply()
     }
 
