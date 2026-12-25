@@ -310,12 +310,12 @@ private fun ExpandableNavigation(
     val indicator = if (material) colors.secondaryContainer else colors.primary.copy(alpha = if (glass) .22f else .16f)
     val activeTint = if (material) colors.onSecondaryContainer else colors.primary
     val shape = RoundedCornerShape(if (style == NavStyle.HYPEROS_3) 24.dp else 32.dp)
-    val optical = if (backdrop != null && glass) Modifier.drawBackdrop(
+    val optical = if (backdrop != null && appearance.cardEffects) Modifier.drawBackdrop(
         backdrop = backdrop,
         shape = { shape },
-        effects = { blur(12.dp.toPx()) },
-        onDrawSurface = { drawRect(surface.copy(alpha = .25f)) },
-    ) else Modifier.frostedBar(backdrop, surface, if (style == NavStyle.HYPEROS_3) 24.dp else 32.dp)
+        effects = { if (appearance.cardBlur > 0f) blur(appearance.cardBlur.dp.toPx()) },
+        onDrawSurface = { drawRect(surface.copy(alpha = 1f - appearance.cardTransparency / 100f)) },
+    ) else Modifier.clip(shape).background(surface)
     val currentSelection by rememberUpdatedState(selectedIndex)
     val select by rememberUpdatedState(onSelected)
     var drag by remember { mutableStateOf<Float?>(null) }
@@ -344,8 +344,8 @@ private fun ExpandableNavigation(
     ) {
         items.forEachIndexed { index, item ->
             val active = index == activeIndex
-            val weight by animateFloatAsState(if (active) 2.5f else 1f, label = "Expanded navigation width")
-            val opacity by animateFloatAsState(if (active) 1f else 0f, label = "Navigation label opacity")
+            val weight by animateFloatAsState(if (active) 2.5f else 1f, animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.85f, stiffness = 350f), label = "Expanded navigation width")
+            val opacity by animateFloatAsState(if (active) 1f else 0f, animationSpec = androidx.compose.animation.core.tween(180), label = "Navigation label opacity")
             Row(
                 Modifier.weight(weight).fillMaxHeight()
                     .clip(CircleShape)
@@ -357,7 +357,7 @@ private fun ExpandableNavigation(
             ) {
                 Icon(item.icon, item.label, Modifier.size(22.dp),
                     if (active) activeTint else colors.onSurfaceVariant)
-                if (active) {
+                if (opacity > .01f && weight > 1.35f) {
                     Spacer(Modifier.width(4.dp))
                     Text(item.caption, Modifier.weight(1f, fill = false),
                         fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
