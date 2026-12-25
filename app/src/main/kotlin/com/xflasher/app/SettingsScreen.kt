@@ -60,6 +60,9 @@ internal fun SettingsScreen(
                 ChoiceRow(stringResource(R.string.style_title), UiStyle.entries.map { it.title }, appearance.style.ordinal) {
                     appearance.selectStyle(UiStyle.entries[it])
                 }
+                if (appearance.style != UiStyle.GLASS) {
+                    NavigationStyleRow(appearance)
+                }
                 ChoiceRow(stringResource(R.string.mode_title), ColorMode.entries.map { stringResource(it.title) }, appearance.mode.ordinal) {
                     appearance.selectMode(ColorMode.entries[it])
                 }
@@ -165,5 +168,5 @@ private fun ToggleRow(title: String, subtitle: String, checked: Boolean, onChang
 @Composable
 private fun ChoiceRow(title: String, choices: List<String>, selected: Int, select: (Int) -> Unit) {
     val sheet = LocalSelection.current
-    SettingRow(title, choices[selected], onClick = { sheet.choices(title, choices, selected, select) })
+    SettingRow(title, choices[selected], onClick = { sheet.choices(title, choices, selected, choose = select) })
 }

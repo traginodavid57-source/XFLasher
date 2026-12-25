@@ -60,6 +60,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
@@ -98,7 +99,10 @@ internal fun XFlasherApp(controller: AppController) {
     val lightBars = !appearance.dark
     val blur = appearance.glass || (appearance.style == UiStyle.MIUIX &&
         appearance.effects && android.os.Build.VERSION.SDK_INT >= 31)
-    val navBackdrop = if (blur) rememberLayerBackdrop() else null
+    val navigation = appearance.navigation
+    val navBlur = android.os.Build.VERSION.SDK_INT >= 31 && LocalView.current.isHardwareAccelerated &&
+        (appearance.style != UiStyle.MIUIX || appearance.effects || navigation == NavStyle.GLASS)
+    val navBackdrop = if (navBlur) rememberLayerBackdrop() else null
     val panelBackdrop = if (blur && wallpaper.image != null) rememberLayerBackdrop() else null
     var navHeight by remember { mutableIntStateOf(0) }
     val bottom = with(LocalDensity.current) { navHeight.toDp() } + 12.dp
@@ -180,8 +184,8 @@ internal fun XFlasherApp(controller: AppController) {
         }
         Box(Modifier.align(Alignment.BottomCenter).onSizeChanged { navHeight = it.height }
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-            .then(if (appearance.style == UiStyle.MIUIX) Modifier else Modifier.navigationBarsPadding())) {
-            GlassBottomNavigation(selectedTab, navBackdrop, ::selectTab)
+            .then(if (navigation == NavStyle.HYPEROS_3 || navigation == NavStyle.HYPEROS_4) Modifier else Modifier.navigationBarsPadding())) {
+            GlassBottomNavigation(navigation, selectedTab, navBackdrop, ::selectTab)
         }
         SnackbarHost(snackbarHostState, Modifier.align(Alignment.BottomCenter).padding(bottom = bottom))
     }

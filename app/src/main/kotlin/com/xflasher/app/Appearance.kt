@@ -27,6 +27,14 @@ internal enum class UiStyle(val title: String) {
     GLASS("Liquid Glass"), MIUIX("Miuix (HyperOS)"), MATERIAL("Material 3")
 }
 
+internal enum class NavStyle(val title: Int) {
+    HYPEROS_3(R.string.nav_hyperos_3),
+    HYPEROS_4(R.string.nav_hyperos_4),
+    MATERIAL_YOU(R.string.nav_material_you),
+    EXPRESSIVE(R.string.nav_expressive),
+    GLASS(R.string.nav_glass),
+}
+
 internal enum class ColorMode(val title: Int) {
     AUTO(R.string.mode_system), LIGHT(R.string.mode_light), DARK(R.string.mode_dark)
 }
@@ -42,6 +50,40 @@ internal class Appearance(private val prefs: SharedPreferences) {
     var mode by mutableStateOf(ColorMode.entries.find { it.name == prefs.getString("color_mode", null) }
         ?: ColorMode.AUTO)
         private set
+    private val miuixOptions = listOf(NavStyle.HYPEROS_3, NavStyle.HYPEROS_4, NavStyle.GLASS)
+    private val materialOptions = listOf(NavStyle.MATERIAL_YOU, NavStyle.EXPRESSIVE, NavStyle.GLASS)
+    private var miuixNav by mutableStateOf(restoreNav("nav_miuix", miuixOptions))
+    private var materialNav by mutableStateOf(restoreNav("nav_material", materialOptions))
+
+    private fun restoreNav(key: String, choices: List<NavStyle>): NavStyle {
+        val saved = prefs.getString(key, null)
+        return choices.firstOrNull { it.name == saved } ?: choices.first()
+    }
+
+    val navOptions get() = when (style) {
+        UiStyle.MIUIX -> miuixOptions
+        UiStyle.MATERIAL -> materialOptions
+        UiStyle.GLASS -> listOf(NavStyle.GLASS)
+    }
+
+    val navigation get() = when (style) {
+        UiStyle.MIUIX -> miuixNav
+        UiStyle.MATERIAL -> materialNav
+        UiStyle.GLASS -> NavStyle.GLASS
+    }
+
+    fun selectNavigation(value: NavStyle) {
+        if (value !in navOptions || style == UiStyle.GLASS) return
+        val key = if (style == UiStyle.MIUIX) {
+            miuixNav = value
+            "nav_miuix"
+        } else {
+            materialNav = value
+            "nav_material"
+        }
+        prefs.edit().putString(key, value.name).apply()
+    }
+
     val dark: Boolean
         @Composable get() = mode == ColorMode.DARK || (mode == ColorMode.AUTO && isSystemInDarkTheme())
     val glass get() = style == UiStyle.GLASS && Build.VERSION.SDK_INT >= 31

@@ -22,4 +22,11 @@
     <string name="slot_unknown">Unknown</string>
     <string name="slot_full_hash">Full SHA‑1 of the boot partition</string>
     <string name="nav_tools">Tools</string>
+    <string name="nav_style_title">Navigation bar style</string>
+    <string name="nav_hyperos_3">HyperOS 3</string>
+    <string name="nav_hyperos_4">HyperOS 4</string>
+    <string name="nav_material_you">Material You</string>
+    <string name="nav_expressive">Material 3 Expressive</string>
+    <string name="nav_glass">Liquid Glass</string>
+    <string name="nav_tools_compact">Tools</string>
 </resources>

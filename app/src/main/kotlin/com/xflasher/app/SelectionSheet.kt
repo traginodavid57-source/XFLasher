@@ -71,11 +71,18 @@ internal class SelectionState {
         action?.invoke()
     }
 
-    fun choices(title: String, labels: List<String>, selected: Int, choose: (Int) -> Unit) {
+    fun choices(
+        title: String,
+        labels: List<String>,
+        selected: Int,
+        preview: @Composable (Int) -> Unit = {},
+        choose: (Int) -> Unit,
+    ) {
         open(title) {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 labels.forEachIndexed { index, label ->
                     SettingRow(label, "", onClick = { close { choose(index) } }) {
+                        preview(index)
                         if (LocalAppearance.current.style == UiStyle.MIUIX) {
                             MiuixCheckbox(index == selected, null)
                         } else {

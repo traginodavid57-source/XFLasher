@@ -22,4 +22,11 @@
     <string name="slot_unknown">Tidak diketahui</string>
     <string name="slot_full_hash">SHA‑1 lengkap partisi boot</string>
     <string name="nav_tools">Alat</string>
+    <string name="nav_style_title">Gaya bilah navigasi</string>
+    <string name="nav_hyperos_3">HyperOS 3</string>
+    <string name="nav_hyperos_4">HyperOS 4</string>
+    <string name="nav_material_you">Material You</string>
+    <string name="nav_expressive">Material 3 Expressive</string>
+    <string name="nav_glass">Liquid Glass</string>
+    <string name="nav_tools_compact">Alat</string>
 </resources>
