@@ -154,7 +154,7 @@ internal fun GlassBottomNavigation(
     if (backdrop == null) {
         Row(panel.background(colors.surfaceContainer, CircleShape).height(64.dp).padding(4.dp), content = tabs)
     } else {
-        LiquidBottomTabs({ selectedIndex }, onSelected, backdrop, items.size, panel, tabs)
+        LiquidBottomTabs({ selectedIndex }, onSelected, backdrop, items.size, panel, content = tabs)
     }
 }
 
