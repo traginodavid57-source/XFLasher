@@ -16,6 +16,7 @@ import top.yukonga.miuix.kmp.material.GlassDefaults
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -174,15 +175,26 @@ private fun MaterialBar(
     val insets = WindowInsets(0, 0, 0, 0)
     MaterialTheme(colorScheme = colors) {
         if (expressive) {
-            ShortNavigationBar(modifier, containerColor = Color.Transparent, windowInsets = insets, arrangement = ShortNavigationBarArrangement.EqualWeight) {
+            Row(modifier.selectableGroup(), verticalAlignment = Alignment.CenterVertically) {
                 items.forEachIndexed { index, item ->
-                    ShortNavigationBarItem(
-                        selected = index == selectedIndex,
-                        onClick = { onSelected(index) },
-                        icon = { Icon(item.icon, item.label, Modifier.size(24.dp)) },
-                        label = { Text(item.caption, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                        iconPosition = NavigationItemIconPosition.Top,
-                    )
+                    val active = index == selectedIndex
+                    val tint = if (active) colors.onSecondaryContainer else colors.onSurfaceVariant
+                    Column(
+                        Modifier.weight(1f).fillMaxHeight()
+                            .selectable(selected = active, onClick = { onSelected(index) }, role = androidx.compose.ui.semantics.Role.Tab),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                    ) {
+                        Box(
+                            Modifier.width(40.dp).height(30.dp)
+                                .background(if (active) colors.secondaryContainer else Color.Transparent, CircleShape),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(item.icon, item.label, Modifier.size(24.dp), tint)
+                        }
+                        Text(item.caption, fontSize = 10.sp, maxLines = 1,
+                            overflow = TextOverflow.Ellipsis, color = colors.onSurface)
+                    }
                 }
             }
         } else {
