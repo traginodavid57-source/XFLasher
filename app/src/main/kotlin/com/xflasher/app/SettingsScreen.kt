@@ -94,6 +94,24 @@ internal fun SettingsScreen(
                 Toggle(stringResource(R.string.ui_check_partition_and_img_size), stringResource(R.string.ui_compare_sizes_before_flashing), "check_size", true)
                 Toggle(stringResource(R.string.ui_reboot_after_successful_flash), stringResource(R.string.ui_reboots_1_5_s_after_success), "auto_reboot", false)
                 SettingRow(stringResource(R.string.ui_clear_temporary_files), stringResource(R.string.ui_removes_the_selected_img_zip_copies), onClick = onClearCache)
+                SettingRow(
+                    Lang.string(R.string.v2_export_diagnostics), "",
+                    onClick = { controller.exportDiagnostics() },
+                )
+            }
+
+            Panel(Modifier.padding(top = 10.dp), Lang.t("Tool availability", "Ketersediaan tool")) {
+                SettingRow(
+                    Lang.t("Check", "Periksa"),
+                    Lang.t("Checks which root and image tools are available on this device.", "Memeriksa tool root dan image yang tersedia di perangkat ini."),
+                    onClick = if (controller.binaryProbing) null else { { controller.probeAllBinaries() } },
+                )
+                if (controller.binaryProbing) {
+                    androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 14.dp))
+                }
+                for ((name, path) in controller.binaryProbes) {
+                    SettingRow(name, path ?: Lang.t("not found", "tidak ditemukan"))
+                }
             }
         }
     }
