@@ -296,16 +296,34 @@ private fun ExpandableNavigation(
     backdrop: Backdrop?,
     style: NavStyle,
 ) {
-    val colors = MaterialTheme.colorScheme
+    val appearance = LocalAppearance.current
+    val context = LocalContext.current
+    val dark = appearance.dark
+    val base = MaterialTheme.colorScheme
+    val material = style == NavStyle.MATERIAL_YOU || style == NavStyle.EXPRESSIVE
+    val colors = remember(base, material, context, dark) {
+        if (!material || android.os.Build.VERSION.SDK_INT < 31) base
+        else if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+    }
+    val glass = style == NavStyle.GLASS || style == NavStyle.HYPEROS_4
+    val surface = if (material) colors.surfaceContainerHigh else colors.surfaceContainer
+    val indicator = if (material) colors.secondaryContainer else colors.primary.copy(alpha = if (glass) .22f else .16f)
+    val activeTint = if (material) colors.onSecondaryContainer else colors.primary
+    val shape = RoundedCornerShape(if (style == NavStyle.HYPEROS_3) 24.dp else 32.dp)
+    val optical = if (backdrop != null && glass) Modifier.drawBackdrop(
+        backdrop = backdrop,
+        shape = { shape },
+        effects = { blur(12.dp.toPx()) },
+        onDrawSurface = { drawRect(surface.copy(alpha = .25f)) },
+    ) else Modifier.frostedBar(backdrop, surface, if (style == NavStyle.HYPEROS_3) 24.dp else 32.dp)
     val currentSelection by rememberUpdatedState(selectedIndex)
     val select by rememberUpdatedState(onSelected)
     var drag by remember { mutableStateOf<Float?>(null) }
     val activeIndex = (drag?.roundToInt() ?: selectedIndex).coerceIn(items.indices)
-    val radius = if (style == NavStyle.HYPEROS_3) 24.dp else 32.dp
     Row(
         Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
             .widthIn(max = 520.dp).fillMaxWidth().height(60.dp)
-            .frostedBar(backdrop, colors.surfaceContainerHigh, radius)
+            .then(optical)
             .padding(4.dp).selectableGroup()
             .pointerInput(items.size) {
                 detectHorizontalDragGestures(
@@ -331,19 +349,19 @@ private fun ExpandableNavigation(
             Row(
                 Modifier.weight(weight).fillMaxHeight()
                     .clip(CircleShape)
-                    .background(if (active) colors.secondaryContainer else Color.Transparent)
+                    .background(if (active) indicator else Color.Transparent)
                     .selectable(selected = index == selectedIndex, onClick = { onSelected(index) }, role = androidx.compose.ui.semantics.Role.Tab)
                     .padding(horizontal = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center,
             ) {
                 Icon(item.icon, item.label, Modifier.size(22.dp),
-                    if (active) colors.onSecondaryContainer else colors.onSurfaceVariant)
+                    if (active) activeTint else colors.onSurfaceVariant)
                 if (active) {
                     Spacer(Modifier.width(4.dp))
                     Text(item.caption, Modifier.weight(1f, fill = false),
                         fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        color = colors.onSecondaryContainer.copy(alpha = opacity))
+                        color = activeTint.copy(alpha = opacity))
                 }
             }
         }
