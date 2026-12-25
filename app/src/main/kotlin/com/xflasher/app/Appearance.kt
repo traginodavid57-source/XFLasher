@@ -43,11 +43,12 @@ internal enum class ColorMode(val title: Int) {
 internal class Appearance(private val prefs: SharedPreferences) {
     var effects by mutableStateOf(prefs.getBoolean("liquid_glass", true))
         private set
-    var navigationLabels by mutableStateOf(prefs.getBoolean("navigation_labels", true))
+    var navigationLabelMode by mutableStateOf(prefs.getInt("navigation_label_mode", if (prefs.getBoolean("navigation_labels", true)) 1 else 0).coerceIn(0, 2))
         private set
-    fun enableNavigationLabels(value: Boolean) {
-        navigationLabels = value
-        prefs.edit().putBoolean("navigation_labels", value).apply()
+    val navigationLabels get() = navigationLabelMode == 1
+    fun selectNavigationLabelMode(value: Int) {
+        navigationLabelMode = value.coerceIn(0, 2)
+        prefs.edit().putInt("navigation_label_mode", navigationLabelMode).apply()
     }
     var cardEffects by mutableStateOf(prefs.getBoolean("card_effects", true))
         private set
