@@ -116,12 +116,12 @@ fun HomeScreen(
                 }
                 Spacer(Modifier.height(8.dp))
                 KeyValueRow(
-                    label = Lang.t("Root", "Root"),
+                    label = Lang.t("Root", "Root", "Root"),
                     value = device.rootLabel,
                     valueColor = if (rootOk) StatusOk else MaterialTheme.colorScheme.onSurface
                 )
                 KeyValueRow(
-                    label = Lang.t("Kernel", "Kernel"),
+                    label = Lang.t("Kernel", "Kernel", "Kernel"),
                     value = device.kernel.ifBlank { "-" },
                     mono = true
                 )
@@ -231,8 +231,8 @@ fun HomeScreen(
             Panel {
                 PanelHeader(title = Lang.string(R.string.v2_device_details))
                 Spacer(Modifier.height(4.dp))
-                KeyValueRow(Lang.t("Build", "Build"), device.build.ifBlank { "-" }, mono = true)
-                KeyValueRow(Lang.t("ABI", "ABI"), device.abi.ifBlank { "-" }, mono = true)
+                KeyValueRow(Lang.t("Build", "Build", "Compilação"), device.build.ifBlank { "-" }, mono = true)
+                KeyValueRow(Lang.t("ABI", "ABI", "ABI"), device.abi.ifBlank { "-" }, mono = true)
                 KeyValueRow(
                     Lang.string(R.string.v2_partition_path),
                     device.partDir.ifBlank { "-" },
@@ -246,7 +246,7 @@ fun HomeScreen(
                 PanelHeader(title = Lang.string(R.string.v2_recovery_maintenance))
                 Spacer(Modifier.height(4.dp))
                 KeyValueRow(
-                    label = Lang.t("Recovery", "Recovery"),
+                    label = Lang.t("Recovery", "Recovery", "Recovery"),
                     value = recovery?.name ?: "—"
                 )
                 KeyValueRow(
