@@ -173,13 +173,14 @@ private fun MaterialBar(
     val insets = WindowInsets(0, 0, 0, 0)
     MaterialTheme(colorScheme = colors) {
         if (expressive) {
-            ShortNavigationBar(modifier, containerColor = Color.Transparent, windowInsets = insets) {
+            ShortNavigationBar(modifier, containerColor = Color.Transparent, windowInsets = insets, arrangement = ShortNavigationBarArrangement.EqualWeight) {
                 items.forEachIndexed { index, item ->
                     ShortNavigationBarItem(
                         selected = index == selectedIndex,
                         onClick = { onSelected(index) },
                         icon = { Icon(item.icon, item.label) },
                         label = { Text(item.caption, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        iconPosition = NavigationItemIconPosition.Top,
                     )
                 }
             }
