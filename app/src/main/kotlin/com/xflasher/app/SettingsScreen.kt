@@ -74,6 +74,24 @@ internal fun SettingsScreen(
                         appearance::enableEffects,
                     )
                 }
+                val pt = Lang.getLanguage() == "pt-BR"
+                ToggleRow(
+                    if (pt) "Efeitos dos cards" else Lang.t("Card effects", "Efek kartu"),
+                    if (pt) "Desfoque e transparência dos cards" else Lang.t("Card blur and transparency", "Blur dan transparansi kartu"),
+                    appearance.cardEffects, appearance::enableCardEffects,
+                )
+                if (appearance.cardEffects) {
+                    CardEffectSlider(
+                        if (pt) "Desfoque" else Lang.t("Blur", "Blur"),
+                        appearance.cardBlur, 0f..60f, "dp",
+                        appearance::changeCardBlur, appearance::saveCardEffects,
+                    )
+                    CardEffectSlider(
+                        if (pt) "Transparência" else Lang.t("Transparency", "Transparansi"),
+                        appearance.cardTransparency, 0f..100f, "%",
+                        appearance::changeCardTransparency, appearance::saveCardEffects,
+                    )
+                }
                 TerminalFontSlider(controller)
             }
 
@@ -114,6 +132,20 @@ internal fun SettingsScreen(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun CardEffectSlider(
+    title: String, value: Float, range: ClosedFloatingPointRange<Float>, unit: String,
+    onChange: (Float) -> Unit, onFinished: () -> Unit,
+) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(title, Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp)
+            Text("${value.roundToInt()}$unit", color = MaterialTheme.colorScheme.primary)
+        }
+        AppSlider(title, value, onChange, range, onFinished)
     }
 }
 
