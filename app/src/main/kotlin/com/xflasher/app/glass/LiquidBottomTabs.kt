@@ -2,6 +2,10 @@
 package com.xflasher.app.glass
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.animation.core.EaseOut
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Box
@@ -51,6 +55,8 @@ import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.sign
 
+internal val LocalLiquidExpandedFraction = staticCompositionLocalOf { 0f }
+
 @Composable
 fun LiquidBottomTabs(
     selectedTabIndex: () -> Int,
@@ -58,6 +64,7 @@ fun LiquidBottomTabs(
     backdrop: Backdrop,
     tabsCount: Int,
     modifier: Modifier = Modifier,
+    expandable: Boolean = false,
     content: @Composable RowScope.() -> Unit
 ) {
     val dark = com.xflasher.app.LocalAppearance.current.dark
@@ -90,6 +97,7 @@ fun LiquidBottomTabs(
         var currentIndex by remember {
             mutableIntStateOf(selectedTabIndex())
         }
+        var dragging by remember { mutableStateOf(false) }
         val dampedDragAnimation = remember(animationScope, tabWidth, isLtr) {
             DampedDragAnimation(
                 animationScope = animationScope,
@@ -98,12 +106,14 @@ fun LiquidBottomTabs(
                 visibilityThreshold = 0.001f,
                 initialScale = 1f,
                 pressedScale = 78f / 56f,
-                onDragStarted = {},
+                onDragStarted = { dragging = true },
                 onDragCancelled = {
+                    dragging = false
                     updateValue(currentIndex.toFloat())
                     animationScope.launch { offsetAnimation.animateTo(0f) }
                 },
                 onDragStopped = {
+                    dragging = false
                     val targetIndex = targetValue.fastRoundToInt().fastCoerceIn(0, tabsCount - 1)
                     if (currentIndex != targetIndex) onTabSelected(targetIndex)
                     else animateToValue(targetIndex.toFloat())
@@ -133,6 +143,11 @@ fun LiquidBottomTabs(
             }
         }
 
+        val expandedFraction by animateFloatAsState(if (expandable && !dragging) 1f else 0f, label = "Liquid expanded width")
+        val extra = 1.5f * expandedFraction
+        val unit = (constraints.maxWidth - with(density) { 8.dp.toPx() }) / (tabsCount + extra)
+        val indicatorWidth = unit * (1f + extra)
+        val indicatorStart = unit * dampedDragAnimation.value
         val interactiveHighlight = remember(animationScope, tabWidth, isLtr) {
             InteractiveHighlight(
                 animationScope = animationScope,
@@ -146,6 +161,7 @@ fun LiquidBottomTabs(
             )
         }
 
+        CompositionLocalProvider(LocalLiquidExpandedFraction provides expandedFraction) {
         Row(
             Modifier
                 .graphicsLayer {
@@ -221,7 +237,9 @@ fun LiquidBottomTabs(
                 .padding(horizontal = 4f.dp)
                 .graphicsLayer {
                     translationX =
-                        if (isLtr) dampedDragAnimation.value * tabWidth + panelOffset
+                        if (expandable) {
+                            if (isLtr) indicatorStart + panelOffset else -indicatorStart + panelOffset
+                        } else if (isLtr) dampedDragAnimation.value * tabWidth + panelOffset
                         else size.width - (dampedDragAnimation.value + 1f) * tabWidth + panelOffset
                 }
                 .then(interactiveHighlight.gestureModifier)
@@ -269,7 +287,8 @@ fun LiquidBottomTabs(
                     }
                 )
                 .height(56f.dp)
-                .fillMaxWidth(1f / tabsCount)
+                .then(if (expandable) Modifier.width(with(density) { indicatorWidth.toDp() }) else Modifier.fillMaxWidth(1f / tabsCount))
         )
+    }
     }
 }
