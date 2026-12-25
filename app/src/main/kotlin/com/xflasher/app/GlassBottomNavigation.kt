@@ -72,6 +72,10 @@ internal fun GlassBottomNavigation(
     )
     val colors = MaterialTheme.colorScheme
     val showLabels = LocalAppearance.current.navigationLabels
+    if (LocalAppearance.current.navigationLabelMode == 2) {
+        ExpandableNavigation(items, selectedIndex, onSelected, backdrop, style)
+        return
+    }
     when (style) {
         NavStyle.HYPEROS_3 -> {
             MiuixBar(items, selectedIndex, onSelected, backdrop)
@@ -278,6 +282,68 @@ private fun NavigationPreview(style: NavStyle) {
                 if (labels) {
                     Text(stringResource(if (active) R.string.home_title else R.string.flash_center_title),
                         fontSize = 9.sp, lineHeight = 10.sp, color = color, maxLines = 1)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ExpandableNavigation(
+    items: List<NavItem>,
+    selectedIndex: Int,
+    onSelected: (Int) -> Unit,
+    backdrop: Backdrop?,
+    style: NavStyle,
+) {
+    val colors = MaterialTheme.colorScheme
+    val currentSelection by rememberUpdatedState(selectedIndex)
+    val select by rememberUpdatedState(onSelected)
+    var drag by remember { mutableStateOf<Float?>(null) }
+    val activeIndex = (drag?.roundToInt() ?: selectedIndex).coerceIn(items.indices)
+    val radius = if (style == NavStyle.HYPEROS_3) 24.dp else 32.dp
+    Row(
+        Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+            .widthIn(max = 520.dp).fillMaxWidth().height(60.dp)
+            .frostedBar(backdrop, colors.surfaceContainerHigh, radius)
+            .padding(4.dp).selectableGroup()
+            .pointerInput(items.size) {
+                detectHorizontalDragGestures(
+                    onDragStart = { drag = currentSelection.toFloat() },
+                    onDragCancel = { drag = null },
+                    onDragEnd = {
+                        drag?.let { select(it.roundToInt().coerceIn(items.indices)) }
+                        drag = null
+                    },
+                    onHorizontalDrag = { change, amount ->
+                        change.consume()
+                        drag = ((drag ?: currentSelection.toFloat()) + amount / (size.width.toFloat() / items.size))
+                            .coerceIn(0f, items.lastIndex.toFloat())
+                    },
+                )
+            },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        items.forEachIndexed { index, item ->
+            val active = index == activeIndex
+            val weight by animateFloatAsState(if (active) 2.5f else 1f, label = "Expanded navigation width")
+            val opacity by animateFloatAsState(if (active) 1f else 0f, label = "Navigation label opacity")
+            Row(
+                Modifier.weight(weight).fillMaxHeight()
+                    .clip(CircleShape)
+                    .background(if (active) colors.secondaryContainer else Color.Transparent)
+                    .selectable(selected = index == selectedIndex, onClick = { onSelected(index) }, role = androidx.compose.ui.semantics.Role.Tab)
+                    .padding(horizontal = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center,
+            ) {
+                Icon(item.icon, item.label, Modifier.size(22.dp),
+                    if (active) colors.onSecondaryContainer else colors.onSurfaceVariant)
+                if (active) {
+                    Spacer(Modifier.width(4.dp))
+                    Text(item.caption, Modifier.weight(1f, fill = false),
+                        fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        color = colors.onSecondaryContainer.copy(alpha = opacity))
                 }
             }
         }
