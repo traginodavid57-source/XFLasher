@@ -153,26 +153,9 @@ private fun MiuixSheet(state: SelectionState, backdrop: Backdrop?, menu: @Compos
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MaterialSheet(state: SelectionState, backdrop: Backdrop?, menu: @Composable () -> Unit) {
-    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    LaunchedEffect(state.visible) {
-        if (!state.visible) {
-            sheet.hide()
-            state.finish()
-        }
-    }
-    ModalBottomSheet(
-        onDismissRequest = state::finish,
-        sheetState = sheet,
-        modifier = frostedSheet(backdrop, glass = false),
-        containerColor = if (backdrop == null) BottomSheetDefaults.ContainerColor else Color.Transparent,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-    ) {
-        SheetTitle(state.title)
-        menu()
-    }
+    InWindowSheet(state, backdrop, menu, glass = false)
 }
 
 @Composable
@@ -183,6 +166,11 @@ private fun SheetTitle(title: String) {
 
 @Composable
 private fun GlassSheet(state: SelectionState, backdrop: Backdrop?, menu: @Composable () -> Unit) {
+    InWindowSheet(state, backdrop, menu, glass = true)
+}
+
+@Composable
+private fun InWindowSheet(state: SelectionState, backdrop: Backdrop?, menu: @Composable () -> Unit, glass: Boolean) {
     val transition = remember { MutableTransitionState(false) }
     transition.targetState = state.visible
     if (transition.isIdle && !transition.currentState && !state.visible) {
@@ -213,7 +201,11 @@ private fun GlassSheet(state: SelectionState, backdrop: Backdrop?, menu: @Compos
                             else offset.animateTo(0f)
                         },
                     )
-                    .then(frostedSheet(backdrop, glass = true))
+                    .then(
+                        if (!glass && backdrop == null)
+                            Modifier.clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.surfaceContainer)
+                        else frostedSheet(backdrop, glass = glass)
+                    )
                     .padding(horizontal = 6.dp, vertical = 12.dp),
             ) {
                 Box(Modifier.align(Alignment.CenterHorizontally).size(36.dp, 4.dp)
