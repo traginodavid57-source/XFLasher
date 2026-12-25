@@ -432,7 +432,8 @@ private fun ExpandableNavigation(
         val pressedColor = if (nativeGlass) GlassNavigationBarDefaults.indicatorPressedColor() else indicator
         Box(Modifier.offset(x = maxWidth * (startWeight / totalWeight))
             .width(maxWidth * (widthWeight / totalWeight))
-            .then(if (material) Modifier.padding(horizontal = 3.dp).align(Alignment.CenterStart).height(if (expressive) 30.dp else 32.dp) else Modifier.fillMaxHeight())
+            .fillMaxHeight()
+            .then(if (material) Modifier.padding(horizontal = 2.dp) else Modifier)
             .graphicsLayer { scaleX = if (material) 1f else pressScale * (1f + .12f * progress); scaleY = if (material) 1f else pressScale * (1f + .06f * progress) }
             .background(androidx.compose.ui.graphics.lerp(indicator, pressedColor, progress.coerceIn(0f, 1f)), CircleShape))
         Row(Modifier.fillMaxSize().layerBackdrop(iconsBackdrop), verticalAlignment = Alignment.CenterVertically) {
