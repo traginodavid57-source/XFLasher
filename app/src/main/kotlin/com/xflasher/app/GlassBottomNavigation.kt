@@ -48,6 +48,7 @@ import com.kyant.backdrop.shadow.Shadow
 import com.kyant.backdrop.shadow.InnerShadow
 import com.xflasher.app.glass.LiquidBottomTab
 import com.xflasher.app.glass.LiquidBottomTabs
+import com.xflasher.app.glass.LocalLiquidExpandedFraction
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.Build
@@ -81,7 +82,31 @@ internal fun GlassBottomNavigation(
     val colors = MaterialTheme.colorScheme
     val showLabels = LocalAppearance.current.navigationLabels
     if (LocalAppearance.current.navigationLabelMode == 2) {
-        ExpandableNavigation(items, selectedIndex, onSelected, backdrop, style)
+        if (style == NavStyle.GLASS && backdrop != null) {
+            LiquidBottomTabs({ selectedIndex }, onSelected, backdrop, items.size,
+                Modifier.padding(horizontal = 12.dp, vertical = 8.dp).widthIn(max = 520.dp).fillMaxWidth(),
+                expandable = true,
+            ) {
+                val fraction = LocalLiquidExpandedFraction.current
+                items.forEachIndexed { index, item ->
+                    val active = index == selectedIndex
+                    Row(
+                        Modifier.weight(if (active) 1f + 1.5f * fraction else 1f).fillMaxHeight()
+                            .selectable(selected = active, onClick = { onSelected(index) }, role = androidx.compose.ui.semantics.Role.Tab),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(item.icon, item.label, Modifier.size(24.dp), colors.onSurface)
+                        if (active && fraction > .25f) {
+                            Spacer(Modifier.width(4.dp))
+                            Text(item.caption, Modifier.weight(1f, fill = false), fontSize = 12.sp,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                color = colors.onSurface.copy(alpha = fraction))
+                        }
+                    }
+                }
+            }
+        } else ExpandableNavigation(items, selectedIndex, onSelected, backdrop, style)
         return
     }
     when (style) {
