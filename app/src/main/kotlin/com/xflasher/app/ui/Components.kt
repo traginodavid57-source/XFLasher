@@ -5,7 +5,7 @@ import com.xflasher.app.actionButtonShape
 import com.xflasher.app.GlassToggle
 import com.xflasher.app.LocalAppearance
 import com.xflasher.app.UiStyle
-import top.yukonga.miuix.kmp.extra.SuperSwitch
+import top.yukonga.miuix.kmp.preference.SwitchPreference
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -461,7 +461,7 @@ fun SwitchRow(
 ) {
     val appearance = LocalAppearance.current
     if (appearance.style == UiStyle.MIUIX) {
-        SuperSwitch(checked, onCheckedChange, title, summary = subtitle, enabled = enabled)
+        SwitchPreference(checked, onCheckedChange, title, summary = subtitle, enabled = enabled)
         return
     }
     Row(

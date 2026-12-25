@@ -79,6 +79,8 @@ import com.xflasher.app.TerminalState
 import com.xflasher.app.*
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import top.yukonga.miuix.kmp.blur.layerBackdrop as miuixLayerBackdrop
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop as rememberMiuixBackdrop
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.*
@@ -97,13 +99,17 @@ internal fun XFlasherApp(controller: AppController) {
     val wallpaper = remember(context) { Wallpaper(context) }
     val appearance = LocalAppearance.current
     val lightBars = !appearance.dark
-    val blur = appearance.glass || (appearance.style == UiStyle.MIUIX &&
-        appearance.effects && android.os.Build.VERSION.SDK_INT >= 31)
     val navigation = appearance.navigation
     val navBlur = android.os.Build.VERSION.SDK_INT >= 31 && LocalView.current.isHardwareAccelerated &&
         (appearance.style != UiStyle.MIUIX || appearance.effects || navigation == NavStyle.GLASS)
-    val navBackdrop = if (navBlur) rememberLayerBackdrop() else null
-    val panelBackdrop = if (blur && wallpaper.image != null) rememberLayerBackdrop() else null
+    val hyperOs4 = navigation == NavStyle.HYPEROS_4
+    val miuixBackdrop = if (navBlur && hyperOs4 && android.os.Build.VERSION.SDK_INT >= 33) {
+        rememberMiuixBackdrop()
+    } else null
+    val navBackdrop = if (navBlur && !hyperOs4) rememberLayerBackdrop() else null
+    val panelBackdrop = if (navBlur && wallpaper.image != null &&
+        (appearance.style != UiStyle.MIUIX || appearance.effects)
+    ) rememberLayerBackdrop() else null
     var navHeight by remember { mutableIntStateOf(0) }
     val bottom = with(LocalDensity.current) { navHeight.toDp() } + 12.dp
     LaunchedEffect(wallpaper) { wallpaper.load() }
@@ -155,7 +161,11 @@ internal fun XFlasherApp(controller: AppController) {
 
     Box(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxSize().then(
-            if (navBackdrop != null) Modifier.layerBackdrop(navBackdrop) else Modifier
+            when {
+                miuixBackdrop != null -> Modifier.miuixLayerBackdrop(miuixBackdrop)
+                navBackdrop != null -> Modifier.layerBackdrop(navBackdrop)
+                else -> Modifier
+            }
         )) {
             Box(Modifier.fillMaxSize().then(
                 if (panelBackdrop != null) Modifier.layerBackdrop(panelBackdrop) else Modifier
@@ -184,8 +194,8 @@ internal fun XFlasherApp(controller: AppController) {
         }
         Box(Modifier.align(Alignment.BottomCenter).onSizeChanged { navHeight = it.height }
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-            .then(if (navigation == NavStyle.HYPEROS_3 || navigation == NavStyle.HYPEROS_4) Modifier else Modifier.navigationBarsPadding())) {
-            GlassBottomNavigation(navigation, selectedTab, navBackdrop, ::selectTab)
+            .navigationBarsPadding()) {
+            GlassBottomNavigation(navigation, selectedTab, navBackdrop, miuixBackdrop, ::selectTab)
         }
         SnackbarHost(snackbarHostState, Modifier.align(Alignment.BottomCenter).padding(bottom = bottom))
     }

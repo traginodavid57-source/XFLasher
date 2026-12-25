@@ -233,6 +233,23 @@ def select_navigation(theme, index, prefix=''):
     shot(f'{prefix}nav-{theme}-{values[index]}')
 
 
+def check_hyperos_drag():
+    # Follow the bar from Settings to About and back, without opening any root tools.
+    targets = {}
+    for node in nodes():
+        label = node.get('content-desc')
+        if label in ('About', 'Settings'):
+            x, y, r, b = map(int, re.findall(r'\d+', node.get('bounds')))
+            if y > 1200 and r > x and b > y:
+                targets[label] = ((x+r)//2, (y+b)//2)
+    for start, end, title in (('Settings', 'About', 'About XFLasher'),
+                              ('About', 'Settings', 'Appearance')):
+        shell('input', 'swipe', *targets[start], *targets[end], 700)
+        time.sleep(1)
+        locate(title)
+        shot('drag-' + end)
+
+
 def check_navigation(theme):
     if theme == 'GLASS':
         assert all(n.get('text') != 'Navigation bar style' for n in nodes())
@@ -243,6 +260,8 @@ def check_navigation(theme):
         select_navigation(theme, index)
         if int(shell('getprop', 'ro.build.version.sdk')) >= 35:
             landscape(f'nav-{theme}-{index}')
+            if theme == 'MIUIX' and index == 1:
+                check_hyperos_drag()
 
 
 def check():

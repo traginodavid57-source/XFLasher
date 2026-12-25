@@ -30,7 +30,7 @@ import top.yukonga.miuix.kmp.basic.CardDefaults as MiuixCardDefaults
 internal val LocalPanelBackdrop = staticCompositionLocalOf<Backdrop?> { null }
 
 /**
- * One group of related content, built with the same library as the style's navigation bar:
+ * One group of related content, using the current interface theme:
  * Kyant Backdrop for Glass, the Miuix Card for Miuix and the Material 3 Card for Material.
  */
 @Composable
@@ -51,44 +51,37 @@ internal fun Panel(
         )
         content()
     }
+    val shape = RoundedCornerShape(when (style) {
+        UiStyle.GLASS -> 14.dp
+        UiStyle.MIUIX -> 16.dp
+        UiStyle.MATERIAL -> 12.dp
+    })
+    val surface = if (style == UiStyle.MATERIAL) colors.surfaceContainerHigh else colors.surfaceContainer
+    val fill = if (backdrop == null) surface else Color.Transparent
+    val panel = if (backdrop == null) outer else outer.drawBackdrop(
+        backdrop = backdrop,
+        shape = { shape },
+        effects = { blur(14.dp.toPx()) },
+        highlight = null,
+        shadow = null,
+        onDrawSurface = { drawRect(surface.copy(alpha = .78f)) },
+    )
     when (style) {
-        UiStyle.GLASS -> {
-            val shape = RoundedCornerShape(14.dp)
-            val surface = if (backdrop == null) {
-                Modifier.clip(shape).background(colors.surfaceContainer)
-            } else Modifier.drawBackdrop(
-                backdrop = backdrop,
-                shape = { shape },
-                effects = { blur(8.dp.toPx()) },
-                highlight = null,
-                shadow = null,
-                onDrawSurface = { drawRect(colors.surfaceContainer.copy(alpha = .88f)) },
-            )
-            Column(outer.then(surface).padding(vertical = 6.dp), content = body)
-        }
-        UiStyle.MIUIX -> {
-            val surface = colors.surfaceContainer
-            MiuixCard(
-                modifier = if (backdrop == null) outer else outer.drawBackdrop(
-                    backdrop = backdrop,
-                    shape = { RoundedCornerShape(16.dp) },
-                    effects = { blur(8.dp.toPx()) },
-                    highlight = null,
-                    shadow = null,
-                    onDrawSurface = { drawRect(surface.copy(alpha = .88f)) },
-                ),
-                cornerRadius = 16.dp,
-                insideMargin = PaddingValues(vertical = 6.dp),
-                colors = MiuixCardDefaults.defaultColors(
-                    color = if (backdrop == null) surface else Color.Transparent,
-                ),
-                content = body,
-            )
-        }
+        UiStyle.GLASS -> Column(
+            panel.clip(shape).background(fill).padding(vertical = 6.dp),
+            content = body,
+        )
+        UiStyle.MIUIX -> MiuixCard(
+            modifier = panel,
+            cornerRadius = 16.dp,
+            insideMargin = PaddingValues(vertical = 6.dp),
+            colors = MiuixCardDefaults.defaultColors(color = fill),
+            content = body,
+        )
         UiStyle.MATERIAL -> Card(
-            modifier = outer,
-            shape = RoundedCornerShape(12.dp),
-            colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerHigh),
+            modifier = panel,
+            shape = shape,
+            colors = CardDefaults.cardColors(containerColor = fill),
         ) {
             Column(Modifier.padding(vertical = 6.dp), content = body)
         }

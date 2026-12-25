@@ -37,7 +37,7 @@ import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.effects.vibrancy
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Checkbox as MiuixCheckbox
-import top.yukonga.miuix.kmp.extra.WindowBottomSheet
+import top.yukonga.miuix.kmp.window.WindowBottomSheet
 
 internal val LocalSelection = staticCompositionLocalOf<SelectionState> { error("Missing SelectionHost") }
 
@@ -84,7 +84,7 @@ internal class SelectionState {
                     SettingRow(label, "", onClick = { close { choose(index) } }) {
                         preview(index)
                         if (LocalAppearance.current.style == UiStyle.MIUIX) {
-                            MiuixCheckbox(index == selected, null)
+                            MiuixCheckbox(androidx.compose.ui.state.ToggleableState(index == selected), null)
                         } else {
                             RadioButton(index == selected, null)
                         }

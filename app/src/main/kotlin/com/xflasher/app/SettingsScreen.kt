@@ -9,7 +9,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.ui.res.stringResource
 import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.extra.SuperSwitch
+import top.yukonga.miuix.kmp.preference.SwitchPreference
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -172,7 +172,7 @@ internal fun SettingRow(title: String, subtitle: String, onClick: (() -> Unit)? 
 private fun ToggleRow(title: String, subtitle: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     val appearance = LocalAppearance.current
     if (appearance.style == UiStyle.MIUIX) {
-        SuperSwitch(
+        SwitchPreference(
             checked, onChange, title, summary = subtitle
         )
     } else {

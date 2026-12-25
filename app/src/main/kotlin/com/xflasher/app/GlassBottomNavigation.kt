@@ -1,30 +1,19 @@
 package com.xflasher.app
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.border
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.sp
 import top.yukonga.miuix.kmp.basic.FloatingNavigationBar
-import top.yukonga.miuix.kmp.basic.FloatingNavigationBarDisplayMode
 import top.yukonga.miuix.kmp.basic.FloatingNavigationBarItem
+import top.yukonga.miuix.kmp.blur.Backdrop as MiuixBackdrop
+import top.yukonga.miuix.kmp.glass.GlassNavigationBar
+import top.yukonga.miuix.kmp.glass.GlassNavigationItem
+import top.yukonga.miuix.kmp.material.GlassDefaults
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.role
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectableGroup
@@ -61,6 +50,7 @@ internal fun GlassBottomNavigation(
     style: NavStyle,
     selectedIndex: Int,
     backdrop: Backdrop?,
+    miuixBackdrop: MiuixBackdrop?,
     onSelected: (Int) -> Unit,
 ) {
     val items = listOf(
@@ -73,8 +63,22 @@ internal fun GlassBottomNavigation(
     )
     val colors = MaterialTheme.colorScheme
     when (style) {
-        NavStyle.HYPEROS_3, NavStyle.HYPEROS_4 -> {
-            MiuixBar(items, selectedIndex, onSelected, backdrop, style == NavStyle.HYPEROS_4)
+        NavStyle.HYPEROS_3 -> {
+            MiuixBar(items, selectedIndex, onSelected, backdrop)
+            return
+        }
+        NavStyle.HYPEROS_4 -> {
+            GlassNavigationBar(
+                items = remember(items) {
+                    items.map { GlassNavigationItem(it.icon, it.caption, it.label) }
+                },
+                selectedIndex = selectedIndex,
+                onSelect = onSelected,
+                backdrop = miuixBackdrop,
+                style = GlassDefaults.style(LocalAppearance.current.dark),
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp).widthIn(max = 520.dp),
+                defaultWindowInsetsPadding = false,
+            )
             return
         }
         NavStyle.MATERIAL_YOU, NavStyle.EXPRESSIVE -> {
@@ -123,58 +127,26 @@ private fun MiuixBar(
     selectedIndex: Int,
     onSelected: (Int) -> Unit,
     backdrop: Backdrop?,
-    labeled: Boolean,
 ) {
     val colors = MaterialTheme.colorScheme
-    val radius = if (labeled) 32.dp else 24.dp
-    val position by animateFloatAsState(selectedIndex.toFloat(), spring(stiffness = 500f), label = "navSelection")
-    val indicator = colors.primary.copy(alpha = .16f)
-    val outline = colors.onSurface.copy(alpha = .14f)
-    BoxWithConstraints(Modifier.padding(horizontal = 8.dp).widthIn(max = 520.dp).fillMaxWidth()) {
-        // FloatingNavigationBar 0.8.7 reserves 12 dp at the ends and between items.
+    BoxWithConstraints(Modifier.padding(horizontal = 8.dp, vertical = 8.dp).widthIn(max = 520.dp).fillMaxWidth()) {
+        // Miuix reserves 12 dp at both ends and between destinations.
         val width = (maxWidth - 12.dp * (items.size + 1)) / items.size
-        val density = LocalDensity.current
-        val labelScale = (width.value / 50f).coerceIn(.8f, 1.2f)
-        val bar = Modifier.frostedBar(backdrop, colors.surfaceContainer, radius)
-        val decorated = if (!labeled) bar else bar
-            .border(1.dp, outline, RoundedCornerShape(radius))
-            .drawBehind {
-                val pitch = width.toPx() + 12.dp.toPx()
-                val index = if (layoutDirection == androidx.compose.ui.unit.LayoutDirection.Ltr) position
-                    else items.lastIndex - position
-                val inset = 3.dp.toPx()
-                drawRoundRect(
-                    color = indicator,
-                    topLeft = Offset(inset + index * pitch, inset),
-                    size = Size(pitch + 12.dp.toPx() - 2 * inset, size.height - 2 * inset),
-                    cornerRadius = CornerRadius(size.height / 2),
-                )
-            }
         FloatingNavigationBar(
-            modifier = decorated,
+            modifier = Modifier.frostedBar(backdrop, colors.surfaceContainer, 24.dp),
             color = Color.Transparent,
-            cornerRadius = radius,
+            cornerRadius = 24.dp,
             shadowElevation = if (backdrop == null) 1.dp else 0.dp,
             defaultWindowInsetsPadding = false,
-            mode = if (labeled) FloatingNavigationBarDisplayMode.IconAndText
-                else FloatingNavigationBarDisplayMode.IconOnly,
         ) {
             items.forEachIndexed { index, item ->
-                CompositionLocalProvider(LocalDensity provides Density(density.density,
-                    if (labeled) minOf(density.fontScale, labelScale) else density.fontScale)) {
-                    FloatingNavigationBarItem(
-                        selected = index == selectedIndex,
-                        onClick = { onSelected(index) },
-                        icon = item.icon,
-                        label = if (labeled) item.caption else item.label,
-                        modifier = Modifier.width(width).semantics(mergeDescendants = true) {
-                            contentDescription = item.label
-                            selected = index == selectedIndex
-                            role = Role.Tab
-                            onClick { onSelected(index); true }
-                        },
-                    )
-                }
+                FloatingNavigationBarItem(
+                    selected = index == selectedIndex,
+                    onClick = { onSelected(index) },
+                    icon = item.icon,
+                    label = item.label,
+                    modifier = Modifier.width(width),
+                )
             }
         }
     }
