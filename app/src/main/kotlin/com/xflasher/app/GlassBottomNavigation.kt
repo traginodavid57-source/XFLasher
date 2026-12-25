@@ -22,6 +22,7 @@ import top.yukonga.miuix.kmp.glass.GlassNavigationBar
 import top.yukonga.miuix.kmp.glass.GlassNavigationItem
 import top.yukonga.miuix.kmp.material.GlassDefaults
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
@@ -344,10 +345,17 @@ private fun ExpandableNavigation(
     ) {
         items.forEachIndexed { index, item ->
             val active = index == activeIndex
-            val weight by animateFloatAsState(if (active) 2.5f else 1f, animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.85f, stiffness = 350f), label = "Expanded navigation width")
-            val opacity by animateFloatAsState(if (active) 1f else 0f, animationSpec = androidx.compose.animation.core.tween(180), label = "Navigation label opacity")
+            val expanded = drag == null && index == selectedIndex
+            val weight by animateFloatAsState(if (expanded) 2.5f else 1f, animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.85f, stiffness = 350f), label = "Expanded navigation width")
+            val opacity by animateFloatAsState(if (expanded) 1f else 0f, animationSpec = androidx.compose.animation.core.tween(180), label = "Navigation label opacity")
+            val lensScale by animateFloatAsState(
+                if (glass && active && drag != null) 1.12f else 1f,
+                animationSpec = androidx.compose.animation.core.spring(dampingRatio = .75f, stiffness = 400f),
+                label = "Glass lens scale",
+            )
             Row(
                 Modifier.weight(weight).fillMaxHeight()
+                    .graphicsLayer { scaleX = lensScale; scaleY = lensScale }
                     .clip(CircleShape)
                     .background(if (active) indicator else Color.Transparent)
                     .selectable(selected = index == selectedIndex, onClick = { onSelected(index) }, role = androidx.compose.ui.semantics.Role.Tab)
