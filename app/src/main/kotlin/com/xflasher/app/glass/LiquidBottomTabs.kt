@@ -143,7 +143,8 @@ fun LiquidBottomTabs(
             }
         }
 
-        val expandedFraction by animateFloatAsState(if (expandable && !dragging) 1f else 0f, label = "Liquid expanded width")
+        val animatedExpansion by animateFloatAsState(if (expandable && !dragging) 1f else 0f, label = "Liquid expanded width")
+        val expandedFraction = animatedExpansion.coerceIn(0f, 1f)
         val extra = 1.5f * expandedFraction
         val unit = (constraints.maxWidth - with(density) { 8.dp.toPx() }) / (tabsCount + extra)
         val indicatorWidth = unit * (1f + extra)
@@ -276,6 +277,12 @@ fun LiquidBottomTabs(
                         val velocity = dampedDragAnimation.velocity / 10f
                         scaleX /= 1f - (velocity * 0.75f).fastCoerceIn(-0.2f, 0.2f)
                         scaleY *= 1f - (velocity * 0.25f).fastCoerceIn(-0.2f, 0.2f)
+                        // Fade out drag deformation as the wide capsule returns.
+                        if (expandable) {
+                            val deformation = 1f - expandedFraction
+                            scaleX = lerp(1f, scaleX, deformation)
+                            scaleY = lerp(1f, scaleY, deformation)
+                        }
                     },
                     onDrawSurface = {
                         val progress = dampedDragAnimation.pressProgress
