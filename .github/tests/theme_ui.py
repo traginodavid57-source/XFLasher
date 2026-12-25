@@ -172,7 +172,7 @@ def check():
     locate('Search tools')
     shot('tools')
     tab(0)
-    for i, title in enumerate(['Flash', 'Backup & restore', 'About XFLasher', 'Appearance'], 1):
+    for i, title in enumerate(['Flash', 'Backup & restore', '⚡ About XFLasher', 'Appearance'], 1):
         tab(i)
         shot(['home', 'flash', 'backup', 'about', 'settings'][i])
         locate(title)
@@ -188,7 +188,7 @@ def check():
         tap_choice(mode, ("System default", "Light", "Dark"))
         assert prefs()['color_mode'] == value, prefs()
         shot(key)
-        for i, title in enumerate(['Home', 'Flash', 'Backup & restore', 'About XFLasher', 'Appearance']):
+        for i, title in enumerate(['Home', 'Flash', 'Backup & restore', '⚡ About XFLasher', 'Appearance']):
             tab(i)
             locate(title)
             shot(f'{key}-{i}')

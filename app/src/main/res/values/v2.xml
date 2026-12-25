@@ -1,5 +1,5 @@
 <resources>
-    <string name="v2_about_xflasher">About XFLasher</string>
+    <string name="v2_about_xflasher">⚡ About XFLasher</string>
     <string name="v2_add_to_queue">Add to queue</string>
     <string name="v2_advanced_engine_utilities_grouped_by_task">Advanced engine utilities grouped by task</string>
     <string name="v2_all_features_in_the_tools_menu_are_still_experimental_t">All features in the Tools menu are still experimental. They are provided for testing and advanced users, so some features may not work perfectly or may cause the device to fail to boot.</string>

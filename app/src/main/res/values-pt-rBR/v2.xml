@@ -1,5 +1,5 @@
 <resources>
-    <string name="v2_about_xflasher">Sobre o XFLasher</string>
+    <string name="v2_about_xflasher">⚡ Sobre o XFLasher</string>
     <string name="v2_add_to_queue">Adicionar à fila</string>
     <string name="v2_advanced_engine_utilities_grouped_by_task">Ferramentas avançadas agrupadas por tarefa</string>
     <string name="v2_all_features_in_the_tools_menu_are_still_experimental_t">As ferramentas são experimentais e destinadas a testes e usuários avançados. Algumas podem falhar ou impedir que o dispositivo inicialize.</string>
