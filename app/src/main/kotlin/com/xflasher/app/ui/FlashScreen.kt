@@ -58,7 +58,7 @@ fun FlashScreen(controller: AppController) {
                 if (file != null) {
                     controller.selectImage(file)
                 } else {
-                    controller.message = Lang.t("Could not read selected file", "Gagal membaca file yang dipilih")
+                    controller.message = Lang.t("Could not read selected file", "Gagal membaca file yang dipilih", "Não foi possível ler o arquivo selecionado")
                 }
             }
         }
@@ -71,7 +71,7 @@ fun FlashScreen(controller: AppController) {
                 if (file != null) {
                     controller.selectZip(file)
                 } else {
-                    controller.message = Lang.t("Could not read selected file", "Gagal membaca file yang dipilih")
+                    controller.message = Lang.t("Could not read selected file", "Gagal membaca file yang dipilih", "Não foi possível ler o arquivo selecionado")
                 }
             }
         }
@@ -82,7 +82,7 @@ fun FlashScreen(controller: AppController) {
             scope.launch {
                 val file = controller.importUri(uri, "profile.xfl")
                 if (file != null) controller.importProfileFromFile(file)
-                else controller.message = Lang.t("Could not read profile file", "Gagal membaca file profil")
+                else controller.message = Lang.t("Could not read profile file", "Gagal membaca file profil", "Não foi possível ler o arquivo de perfil")
             }
         }
     }
@@ -113,7 +113,7 @@ fun FlashScreen(controller: AppController) {
                         onClick = { controller.flashSection = FlashSection.IMAGE }
                     )
                     MuiTab(
-                        text = Lang.t("AnyKernel", "AnyKernel"),
+                        text = Lang.t("AnyKernel", "AnyKernel", "AnyKernel"),
                         selected = controller.flashSection == FlashSection.ZIP,
                         onClick = { controller.flashSection = FlashSection.ZIP }
                     )
@@ -295,10 +295,7 @@ fun FlashScreen(controller: AppController) {
                         )
                         Spacer(Modifier.height(6.dp))
                         Text(
-                            text = Lang.t(
-                                "Simulation only checks the image and target partition without writing or changing anything.",
-                                "Mode simulasi tanpa menulis hanya memeriksa image dan partisi tujuan tanpa mengubah apa pun."
-                            ),
+                            text = Lang.t("Simulation only checks the image and target partition without writing or changing anything.", "Mode simulasi tanpa menulis hanya memeriksa image dan partisi tujuan tanpa mengubah apa pun.", "A simulação apenas verifica a imagem e a partição de destino, sem gravar ou alterar nada."),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -346,15 +343,12 @@ fun FlashScreen(controller: AppController) {
                 item {
                     Panel {
                         Notice(
-                            text = Lang.t(
-                                "AnyKernel3 runs its own update-binary script as root and decides the target partition automatically.",
-                                "AnyKernel3 menjalankan skrip update-binary sendiri sebagai root dan memilih partisi tujuan secara otomatis."
-                            ),
+                            text = Lang.t("AnyKernel3 runs its own update-binary script as root and decides the target partition automatically.", "AnyKernel3 menjalankan skrip update-binary sendiri sebagai root dan memilih partisi tujuan secara otomatis.", "O AnyKernel3 executa seu próprio script update-binary como root e determina automaticamente a partição de destino."),
                             color = MaterialTheme.colorScheme.primary
                         )
                         Spacer(Modifier.height(10.dp))
                         PrimaryAction(
-                            text = Lang.t("Install AnyKernel", "Pasang AnyKernel"),
+                            text = Lang.t("Install AnyKernel", "Pasang AnyKernel", "Instalar AnyKernel"),
                             onClick = { showConfirmZip = true },
                             enabled = controller.selectedZip != null,
                             modifier = Modifier.fillMaxWidth()
@@ -367,7 +361,7 @@ fun FlashScreen(controller: AppController) {
                 item {
                     Panel {
                         PanelHeader(
-                            title = Lang.t("Flash queue", "Antrean flash"),
+                            title = Lang.t("Flash queue", "Antrean flash", "Fila de gravação"),
                             trailing = {
                                 StatusChip(
                                     text = "${controller.queue.size}",
@@ -382,12 +376,9 @@ fun FlashScreen(controller: AppController) {
                         Spacer(Modifier.height(6.dp))
                         if (controller.queue.isEmpty()) {
                             EmptyState(
-                                title = Lang.t("Queue is empty", "Antrean kosong"),
-                                body = Lang.t(
-                                    "Add an image and target partition from the Image tab to prepare several writes at once.",
-                                    "Tambahkan image dan partisi tujuan dari tab Image untuk menyiapkan beberapa penulisan sekaligus."
-                                ),
-                                actionLabel = Lang.t("Open Image tab", "Buka tab Image"),
+                                title = Lang.t("Queue is empty", "Antrean kosong", "A fila está vazia"),
+                                body = Lang.t("Add an image and target partition from the Image tab to prepare several writes at once.", "Tambahkan image dan partisi tujuan dari tab Image untuk menyiapkan beberapa penulisan sekaligus.", "Adicione uma imagem e uma partição de destino na aba Imagem para preparar várias gravações de uma vez."),
+                                actionLabel = Lang.t("Open Image tab", "Buka tab Image", "Abrir aba Imagem"),
                                 onAction = { controller.flashSection = FlashSection.IMAGE }
                             )
                         } else {
@@ -406,12 +397,12 @@ fun FlashScreen(controller: AppController) {
                                                 color = MaterialTheme.colorScheme.onSurface
                                             )
                                             val slotLabel = when (item.slotPolicy.lowercase()) {
-                                                "inactive" -> Lang.t("inactive slot", "slot nonaktif")
-                                                "auto" -> Lang.t("auto slot", "slot otomatis")
+                                                "inactive" -> Lang.t("inactive slot", "slot nonaktif", "slot inativo")
+                                                "auto" -> Lang.t("auto slot", "slot otomatis", "slot automático")
                                                 else -> item.slotPolicy
                                             }
                                             Text(
-                                                text = "${Lang.t("Slot", "Slot")}: $slotLabel  ·  ${Lang.t("Header check", "Cek header")}: ${if (item.headerCheck) Lang.t("yes", "ya") else Lang.t("no", "tidak")}",
+                                                text = "${Lang.t("Slot", "Slot", "Slot")}: $slotLabel  ·  ${Lang.t("Header check", "Cek header", "Verificação do cabeçalho")}: ${if (item.headerCheck) Lang.t("yes", "ya", "sim") else Lang.t("no", "tidak", "não")}",
                                                 style = MaterialTheme.typography.bodySmall,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                                             )
@@ -448,7 +439,7 @@ fun FlashScreen(controller: AppController) {
                 if (controller.queueValidation.isNotBlank() || controller.queueValidating) {
                     item {
                         Panel {
-                            PanelHeader(title = Lang.t("Validation", "Hasil pemeriksaan"))
+                            PanelHeader(title = Lang.t("Validation", "Hasil pemeriksaan", "Validação"))
                             Spacer(Modifier.height(6.dp))
                             if (controller.queueValidating) {
                                 LinearProgressIndicator(
@@ -466,20 +457,20 @@ fun FlashScreen(controller: AppController) {
 
                 item {
                     Panel {
-                        PanelHeader(title = Lang.t("Run queue", "Jalankan antrean"))
+                        PanelHeader(title = Lang.t("Run queue", "Jalankan antrean", "Executar fila"))
                         Spacer(Modifier.height(8.dp))
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             SecondaryAction(
-                                text = Lang.t("Validate", "Periksa"),
+                                text = Lang.t("Validate", "Periksa", "Validar"),
                                 onClick = { controller.validateQueue() },
                                 enabled = controller.queue.isNotEmpty() && !controller.queueValidating,
                                 modifier = Modifier.weight(1f)
                             )
                             DangerAction(
-                                text = Lang.t("Clear", "Kosongkan"),
+                                text = Lang.t("Clear", "Kosongkan", "Limpar"),
                                 onClick = { controller.clearQueue() },
                                 enabled = controller.queue.isNotEmpty(),
                                 modifier = Modifier.weight(1f)
@@ -498,16 +489,16 @@ fun FlashScreen(controller: AppController) {
 
                 item {
                     Panel {
-                        PanelHeader(title = Lang.t("Save queue as profile", "Simpan antrean sebagai profil"))
+                        PanelHeader(title = Lang.t("Save queue as profile", "Simpan antrean sebagai profil", "Salvar fila como perfil"))
                         Spacer(Modifier.height(8.dp))
                         XFTextField(
                             value = profileName,
                             onValueChange = { profileName = it },
-                            label = Lang.t("Profile name", "Nama profil")
+                            label = Lang.t("Profile name", "Nama profil", "Nome do perfil")
                         )
                         Spacer(Modifier.height(8.dp))
                         SecondaryAction(
-                            text = Lang.t("Save profile", "Simpan profil"),
+                            text = Lang.t("Save profile", "Simpan profil", "Salvar perfil"),
                             onClick = {
                                 controller.saveQueueAsProfile(profileName)
                                 profileName = ""
@@ -522,19 +513,16 @@ fun FlashScreen(controller: AppController) {
             FlashSection.PROFILES -> {
                 item {
                     Panel {
-                        PanelHeader(title = Lang.t("Flash profiles", "Profil flash"))
+                        PanelHeader(title = Lang.t("Flash profiles", "Profil flash", "Perfis de gravação"))
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            text = Lang.t(
-                                "A profile stores a list of image files, target partitions, and optional checksums.",
-                                "Profil menyimpan daftar file image, partisi tujuan, dan checksum opsional."
-                            ),
+                            text = Lang.t("A profile stores a list of image files, target partitions, and optional checksums.", "Profil menyimpan daftar file image, partisi tujuan, dan checksum opsional.", "Um perfil armazena uma lista de imagens, partições de destino e checksums opcionais."),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Spacer(Modifier.height(8.dp))
                         SecondaryAction(
-                            text = Lang.t("Import .xfl profile", "Impor profil .xfl"),
+                            text = Lang.t("Import .xfl profile", "Impor profil .xfl", "Importar perfil .xfl"),
                             onClick = { profilePicker.launch("*/*") },
                             modifier = Modifier.fillMaxWidth()
                         )
@@ -545,11 +533,8 @@ fun FlashScreen(controller: AppController) {
                     item {
                         Panel {
                             EmptyState(
-                                title = Lang.t("No profiles yet", "Belum ada profil"),
-                                body = Lang.t(
-                                    "Add files to the queue, then save them as a profile from the Queue tab.",
-                                    "Tambahkan file ke antrean, lalu simpan sebagai profil dari tab Antrean."
-                                )
+                                title = Lang.t("No profiles yet", "Belum ada profil", "Nenhum perfil ainda"),
+                                body = Lang.t("Add files to the queue, then save them as a profile from the Queue tab.", "Tambahkan file ke antrean, lalu simpan sebagai profil dari tab Antrean.", "Adicione arquivos à fila e salve-os como perfil na aba Fila.")
                             )
                         }
                     }
@@ -569,7 +554,7 @@ fun FlashScreen(controller: AppController) {
                                 )
                                 Spacer(Modifier.width(8.dp))
                                 StatusChip(
-                                    text = "${profile.entries.size} ${Lang.t("entries", "entri")}",
+                                    text = "${profile.entries.size} ${Lang.t("entries", "entri", "entradas")}",
                                     color = MaterialTheme.colorScheme.primary
                                 )
                             }
@@ -589,10 +574,7 @@ fun FlashScreen(controller: AppController) {
                                 }
                                 if (profile.entries.size > 4) {
                                     Text(
-                                        text = Lang.t(
-                                            "+${profile.entries.size - 4} more",
-                                            "+${profile.entries.size - 4} lainnya"
-                                        ),
+                                        text = Lang.t("+${profile.entries.size - 4} more", "+${profile.entries.size - 4} lainnya", "+${profile.entries.size - 4} restantes"),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -604,19 +586,19 @@ fun FlashScreen(controller: AppController) {
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 SecondaryAction(
-                                    text = Lang.t("Load", "Muat"),
+                                    text = Lang.t("Load", "Muat", "Carregar"),
                                     onClick = { controller.loadProfileToQueue(profile) },
                                     modifier = Modifier.weight(1f)
                                 )
                                 SecondaryAction(
-                                    text = Lang.t("Export", "Ekspor"),
+                                    text = Lang.t("Export", "Ekspor", "Exportar"),
                                     onClick = { controller.exportProfile(profile) },
                                     modifier = Modifier.weight(1f)
                                 )
                             }
                             Spacer(Modifier.height(8.dp))
                             DangerAction(
-                                text = Lang.t("Delete profile", "Hapus profil"),
+                                text = Lang.t("Delete profile", "Hapus profil", "Excluir perfil"),
                                 onClick = { controller.deleteProfile(profile) },
                                 modifier = Modifier.fillMaxWidth()
                             )
