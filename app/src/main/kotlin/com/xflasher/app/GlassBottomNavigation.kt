@@ -20,6 +20,11 @@ import top.yukonga.miuix.kmp.basic.FloatingNavigationBarItem
 import top.yukonga.miuix.kmp.blur.Backdrop as MiuixBackdrop
 import top.yukonga.miuix.kmp.glass.GlassNavigationBar
 import top.yukonga.miuix.kmp.glass.GlassNavigationItem
+import top.yukonga.miuix.kmp.glass.GlassNavigationBarDefaults
+import top.yukonga.miuix.kmp.glass.glassPanel
+import top.yukonga.miuix.kmp.material.GlassShape
+import androidx.compose.foundation.shape.CornerSize
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.material.GlassDefaults
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -106,7 +111,7 @@ internal fun GlassBottomNavigation(
                     }
                 }
             }
-        } else ExpandableNavigation(items, selectedIndex, onSelected, backdrop, style)
+        } else ExpandableNavigation(items, selectedIndex, onSelected, backdrop, style, miuixBackdrop)
         return
     }
     when (style) {
@@ -328,6 +333,7 @@ private fun ExpandableNavigation(
     onSelected: (Int) -> Unit,
     backdrop: Backdrop?,
     style: NavStyle,
+    miuixBackdrop: MiuixBackdrop?,
 ) {
     val appearance = LocalAppearance.current
     val context = LocalContext.current
@@ -340,10 +346,17 @@ private fun ExpandableNavigation(
     }
     val glass = style == NavStyle.GLASS || style == NavStyle.HYPEROS_4
     val surface = if (material) colors.surfaceContainerHigh else colors.surfaceContainer
-    val indicator = if (material) colors.secondaryContainer else colors.primary.copy(alpha = if (glass) .22f else .16f)
-    val activeTint = if (material) colors.onSecondaryContainer else colors.primary
+    val nativeGlass = style == NavStyle.HYPEROS_4
+    val indicator = if (nativeGlass) GlassNavigationBarDefaults.indicatorColor() else if (material) colors.secondaryContainer else colors.primary.copy(alpha = if (glass) .22f else .16f)
+    val activeTint = if (nativeGlass) MiuixTheme.colorScheme.onBackground else if (material) colors.onSecondaryContainer else colors.primary
     val shape = RoundedCornerShape(if (style == NavStyle.HYPEROS_3) 24.dp else 32.dp)
-    val optical = if (backdrop != null && appearance.cardEffects) Modifier.drawBackdrop(
+    val optical = if (nativeGlass) Modifier.glassPanel(
+        backdrop = miuixBackdrop,
+        shape = GlassShape(CornerSize(50), CornerSize(50), CornerSize(50), CornerSize(50)),
+        style = GlassDefaults.style(dark),
+        material = GlassNavigationBarDefaults.material(),
+        stroke = GlassNavigationBarDefaults.stroke(),
+    ) else if (backdrop != null && appearance.cardEffects) Modifier.drawBackdrop(
         backdrop = backdrop,
         shape = { shape },
         effects = { if (appearance.cardBlur > 0f) blur(appearance.cardBlur.dp.toPx()) },
@@ -402,7 +415,7 @@ private fun ExpandableNavigation(
                 horizontalArrangement = Arrangement.Center,
             ) {
                 Icon(item.icon, item.label, Modifier.size(22.dp),
-                    if (active) activeTint else colors.onSurfaceVariant)
+                    if (active || nativeGlass) activeTint else colors.onSurfaceVariant)
                 if (opacity > .01f && weight > 1.35f) {
                     Spacer(Modifier.width(4.dp))
                     Text(item.caption, Modifier.weight(1f, fill = false),
@@ -413,7 +426,8 @@ private fun ExpandableNavigation(
         }
     }
         if (progress > .01f) {
-            val lensModifier = if (glass && lensBackdrop != null && appearance.cardEffects) Modifier.drawBackdrop(
+            val lensModifier = if (nativeGlass) Modifier.background(GlassNavigationBarDefaults.indicatorPressedColor(), CircleShape)
+            else if (glass && lensBackdrop != null && appearance.cardEffects) Modifier.drawBackdrop(
                 backdrop = lensBackdrop,
                 shape = { CircleShape },
                 effects = {
