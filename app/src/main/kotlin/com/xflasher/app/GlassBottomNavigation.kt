@@ -376,7 +376,7 @@ private fun ExpandableNavigation(
     val activeIndex = (drag?.roundToInt() ?: selectedIndex).coerceIn(items.indices)
     BoxWithConstraints(
         Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-            .widthIn(max = 520.dp).fillMaxWidth().height(if (expressive) 64.dp else 60.dp)
+            .widthIn(max = 520.dp).fillMaxWidth().height(60.dp)
             .then(optical)
             .padding(4.dp).selectableGroup()
             .pointerInput(items.size) {
