@@ -39,9 +39,12 @@ internal fun Panel(
     title: String? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val style = LocalAppearance.current.style
+    val appearance = LocalAppearance.current
+    val style = appearance.style
     val colors = MaterialTheme.colorScheme
-    val backdrop = LocalPanelBackdrop.current
+    val backdrop = if (appearance.cardEffects) LocalPanelBackdrop.current else null
+    val blurRadius = appearance.cardBlur.dp
+    val opacity = 1f - appearance.cardTransparency / 100f
     val outer = modifier.fillMaxWidth()
     val body: @Composable ColumnScope.() -> Unit = {
         if (title != null) Text(
@@ -61,10 +64,10 @@ internal fun Panel(
     val panel = if (backdrop == null) outer else outer.drawBackdrop(
         backdrop = backdrop,
         shape = { shape },
-        effects = { blur((if (style == UiStyle.MIUIX) 28.dp else 14.dp).toPx()) },
+        effects = { if (blurRadius.value > 0f) blur(blurRadius.toPx()) },
         highlight = null,
         shadow = null,
-        onDrawSurface = { drawRect(surface.copy(alpha = if (style == UiStyle.MIUIX) .65f else .78f)) },
+        onDrawSurface = { drawRect(surface.copy(alpha = opacity)) },
     )
     when (style) {
         UiStyle.GLASS -> Column(
