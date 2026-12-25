@@ -1540,28 +1540,7 @@ private fun SettingsPage(controller: AppController, onLanguage: () -> Unit) {
 
         item {
             Panel {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = Lang.string(R.string.ui_terminal_font_size),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            text = "${controller.terminalFontSize} sp",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    SecondaryAction(
-                        text = Lang.t("Change", "Ubah"),
-                        onClick = { controller.cycleTerminalFont() }
-                    )
-                }
+                com.xflasher.app.TerminalFontSlider(controller)
             }
         }
 

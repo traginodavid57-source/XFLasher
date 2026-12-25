@@ -127,7 +127,7 @@ class AppController(application: android.app.Application) : androidx.lifecycle.A
     var autoRebootPref by mutableStateOf(prefs.getBoolean("auto_reboot", false))
     var saveLogPref by mutableStateOf(prefs.getBoolean("save_log_file", true))
     var vibratePref by mutableStateOf(prefs.getBoolean("vibrate_done", true))
-    var terminalFontSize by mutableStateOf(prefs.getInt("terminal_font_size", 11))
+    var terminalFontSize by mutableStateOf(prefs.getInt("terminal_font_size", 11).coerceIn(10, 24))
 
     // ---------- device / diagnostics ----------
     var device by mutableStateOf(DeviceSnapshot(
@@ -225,14 +225,8 @@ class AppController(application: android.app.Application) : androidx.lifecycle.A
         }
     }
 
-    fun cycleTerminalFont() {
-        val next = when (terminalFontSize) {
-            11 -> 13
-            13 -> 15
-            else -> 11
-        }
-        terminalFontSize = next
-        prefs.edit().putInt("terminal_font_size", next).apply()
+    fun saveTerminalFont() {
+        prefs.edit().putInt("terminal_font_size", terminalFontSize).apply()
     }
 
     private fun msg(en: String, id: String): String = Lang.t(en, id)

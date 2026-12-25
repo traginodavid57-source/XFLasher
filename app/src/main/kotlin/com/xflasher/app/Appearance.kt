@@ -155,10 +155,11 @@ internal fun AppSlider(
     onValueChange: (Float) -> Unit,
     valueRange: ClosedFloatingPointRange<Float>,
     onValueChangeFinished: () -> Unit,
+    steps: Int = 0,
 ) {
     val appearance = LocalAppearance.current
     if (appearance.style == UiStyle.MIUIX) {
-        MiuixSlider(value, onValueChange, valueRange = valueRange, onValueChangeFinished = onValueChangeFinished)
+        MiuixSlider(value, onValueChange, valueRange = valueRange, steps = steps, onValueChangeFinished = onValueChangeFinished)
     } else if (appearance.glass) {
         val colors = MaterialTheme.colorScheme
         val backdrop = LocalPanelBackdrop.current ?: rememberCanvasBackdrop { drawRect(colors.background) }
@@ -167,11 +168,12 @@ internal fun AppSlider(
             onValueChange = onValueChange,
             onValueChangeFinished = onValueChangeFinished,
             valueRange = valueRange,
+            steps = steps,
             visibilityThreshold = (valueRange.endInclusive - valueRange.start) * 0.0001f,
             backdrop = backdrop,
             modifier = Modifier.semantics { contentDescription = label },
         )
     } else {
-        Slider(value, onValueChange, valueRange = valueRange, onValueChangeFinished = onValueChangeFinished)
+        Slider(value, onValueChange, valueRange = valueRange, steps = steps, onValueChangeFinished = onValueChangeFinished)
     }
 }

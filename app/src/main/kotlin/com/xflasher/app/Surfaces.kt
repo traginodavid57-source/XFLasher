@@ -22,15 +22,7 @@ import androidx.compose.ui.unit.sp
 import com.kyant.backdrop.Backdrop
 import com.kyant.backdrop.drawBackdrop
 import com.kyant.backdrop.effects.blur
-import top.yukonga.miuix.kmp.basic.Card as MiuixCard
-import top.yukonga.miuix.kmp.basic.CardDefaults as MiuixCardDefaults
 
-
-@Composable
-internal fun PageHeader(overWallpaper: Boolean, content: @Composable ColumnScope.() -> Unit) {
-    val background = MaterialTheme.colorScheme.background
-    Column(Modifier.fillMaxWidth().background(if (overWallpaper) background.copy(alpha = .94f) else Color.Transparent), content = content)
-}
 
 /** Wallpaper layer that panels may sample. Null when there is nothing worth blurring. */
 internal val LocalPanelBackdrop = staticCompositionLocalOf<Backdrop?> { null }

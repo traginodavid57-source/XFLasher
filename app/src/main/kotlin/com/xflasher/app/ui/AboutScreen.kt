@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -174,22 +176,25 @@ fun AboutScreen(controller: AppController) {
 
         item {
             Panel {
-                SectionLabel(Lang.t("Links", "Tautan"))
+                SectionLabel(Lang.string(R.string.v2_links))
                 Spacer(Modifier.height(8.dp))
                 NavRow(
                     title = "GitHub",
+                    icon = GitHubIcon,
                     subtitle = "github.com/sennamyb/XFLasher",
                     onClick = { controller.openUrl("https://github.com/sennamyb/XFLasher") }
                 )
                 Spacer(Modifier.height(8.dp))
                 NavRow(
                     title = "Telegram",
+                    icon = TelegramIcon,
                     subtitle = "t.me/sennamyb",
                     onClick = { controller.openUrl("https://t.me/sennamyb") }
                 )
                 Spacer(Modifier.height(8.dp))
                 NavRow(
-                    title = Lang.t("Author & maintainer", "Penulis & pemelihara"),
+                    title = Lang.string(R.string.v2_author),
+                    icon = Icons.Filled.Person,
                     subtitle = "@sennamyb",
                     onClick = { controller.openUrl("https://t.me/sennamyb") }
                 )

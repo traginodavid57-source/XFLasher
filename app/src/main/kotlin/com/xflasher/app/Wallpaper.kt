@@ -21,7 +21,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -136,15 +135,18 @@ internal class Wallpaper(private val context: Context) {
 @Composable
 internal fun WallpaperLayer(wallpaper: Wallpaper, modifier: Modifier) {
     val image = wallpaper.image ?: return
-    Box(modifier.clipToBounds()) {
+    // Keep the entire image within the theme's contrast range, including under bare headings.
+    val colors = MaterialTheme.colorScheme
+    val maxOpacity = if (LocalAppearance.current.dark) .4f else .3f
+    Box(modifier.clipToBounds().background(colors.background)) {
         Image(
             image, null,
             Modifier.fillMaxSize().then(
                 if (Build.VERSION.SDK_INT >= 31 && wallpaper.blur > 0f) Modifier.blur(wallpaper.blur.dp) else Modifier
             ),
             contentScale = ContentScale.Crop,
+            alpha = maxOpacity * (1f - wallpaper.dim),
         )
-        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = wallpaper.dim)))
     }
 }
 

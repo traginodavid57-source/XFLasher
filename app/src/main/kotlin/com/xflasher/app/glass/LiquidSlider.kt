@@ -60,7 +60,8 @@ fun LiquidSlider(
     valueRange: ClosedFloatingPointRange<Float>,
     visibilityThreshold: Float,
     backdrop: Backdrop,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    steps: Int = 0,
 ) {
     val isLightTheme = !com.xflasher.app.LocalAppearance.current.dark
     val accentColor =
@@ -77,7 +78,7 @@ fun LiquidSlider(
 
     BoxWithConstraints(
         modifier.fillMaxWidth().height(48.dp).semantics {
-            progressBarRangeInfo = ProgressBarRangeInfo(currentValue, valueRange)
+            progressBarRangeInfo = ProgressBarRangeInfo(currentValue, valueRange, steps)
             setProgress { requested ->
                 val next = requested.coerceIn(valueRange)
                 if (next == currentValue) false else {

@@ -171,4 +171,6 @@
     <string name="v2_confirm_image">Gravar a imagem em %1$s?</string>
     <string name="v2_image_warning">Arquivo: %1$s\nTamanho: %2$s\n\nVerifique se a imagem é compatível com este aparelho e com a partição selecionada.</string>
     <string name="v2_zip_warning">Arquivo: %1$s\n\nO script update-binary do ZIP será executado como root e modificará automaticamente a partição de destino.</string>
+    <string name="v2_author">Autor e responsável pela manutenção</string>
+    <string name="v2_links">Links</string>
 </resources>

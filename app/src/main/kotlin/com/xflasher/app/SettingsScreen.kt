@@ -19,7 +19,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontFamily
+import kotlin.math.roundToInt
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -35,7 +36,6 @@ internal fun SettingsScreen(
     val colors = MaterialTheme.colorScheme
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("xflasher_prefs", Context.MODE_PRIVATE) }
-    val fontSize = controller.terminalFontSize
 
     @Composable
     fun Toggle(title: String, subtitle: String, key: String, default: Boolean) {
@@ -54,9 +54,11 @@ internal fun SettingsScreen(
     ) {
         Column(Modifier.widthIn(max = 560.dp).fillMaxWidth().padding(horizontal = 16.dp)) {
             Spacer(Modifier.height(12.dp))
-            PageHeader(wallpaper.image != null) {
-                Text(stringResource(R.string.settings_title), Modifier.padding(horizontal = 14.dp, vertical = 6.dp), color = colors.onSurface, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-            }
+            Text(
+                stringResource(R.string.settings_title),
+                style = MaterialTheme.typography.headlineMedium,
+                color = colors.onBackground,
+            )
             Panel(Modifier.padding(top = 10.dp), stringResource(R.string.ui_appearance)) {
                 ChoiceRow(stringResource(R.string.style_title), UiStyle.entries.map { it.title }, appearance.style.ordinal) {
                     appearance.selectStyle(UiStyle.entries[it])
@@ -72,9 +74,7 @@ internal fun SettingsScreen(
                         appearance::enableEffects,
                     )
                 }
-                SettingRow(stringResource(R.string.ui_terminal_font_size), "${fontSize}sp", onClick = {
-                    controller.cycleTerminalFont()
-                })
+                TerminalFontSlider(controller)
             }
 
             Panel(Modifier.padding(top = 10.dp), stringResource(R.string.wallpaper_category)) {
@@ -96,6 +96,33 @@ internal fun SettingsScreen(
                 SettingRow(stringResource(R.string.ui_clear_temporary_files), stringResource(R.string.ui_removes_the_selected_img_zip_copies), onClick = onClearCache)
             }
         }
+    }
+}
+
+@Composable
+internal fun TerminalFontSlider(controller: AppController) {
+    val title = stringResource(R.string.ui_terminal_font_size)
+    val size = controller.terminalFontSize
+    Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(title, Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp)
+            Text("${size}sp", color = MaterialTheme.colorScheme.primary)
+        }
+        AppSlider(
+            label = title,
+            value = size.toFloat(),
+            valueRange = 10f..24f,
+            steps = 13,
+            onValueChange = { controller.terminalFontSize = it.roundToInt() },
+            onValueChangeFinished = controller::saveTerminalFont,
+        )
+        Text(
+            "XFLasher • boot.img",
+            fontFamily = FontFamily.Monospace,
+            fontSize = size.sp,
+            lineHeight = (size + 5).sp,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
     }
 }
 

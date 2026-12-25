@@ -171,4 +171,6 @@
     <string name="v2_confirm_image">Tulis image ke %1$s?</string>
     <string name="v2_image_warning">File: %1$s\nUkuran: %2$s\n\nPastikan image sesuai dengan perangkat dan partisi tujuan.</string>
     <string name="v2_zip_warning">File: %1$s\n\nSkrip update-binary di dalam ZIP akan dijalankan sebagai root dan memilih partisi tujuan secara otomatis.</string>
+    <string name="v2_author">Penulis &amp; pemelihara</string>
+    <string name="v2_links">Tautan</string>
 </resources>

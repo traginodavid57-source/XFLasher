@@ -127,7 +127,8 @@ def check_wallpaper():
     assert b'wallpaper' in shell('run-as', PKG, 'ls', 'files')
     shell('input', 'swipe', 350, 1190, 350, 430, 500)
     shot('preview')
-    sliders = [n for n in nodes() if n.get('class') == 'android.widget.SeekBar']
+    sliders = [n for n in nodes() if n.get('class') == 'android.widget.SeekBar'
+               and n.get('content-desc') != 'Terminal font size']
     assert len(sliders) == 2
     for index, n in enumerate(sliders):
         x, y, r, b = map(int, re.findall(r'\d+', n.get('bounds')))
@@ -197,8 +198,17 @@ def check():
             assert prefs()['liquid_glass'] == 'false'
         if key == 'GLASS':
             assert all(node.get('text') != 'Glass effects' for node in nodes())
-    tap('Terminal font size')
-    expected = {'liquid_glass': 'false', 'terminal_font_size': '13',
+    x, y = locate('Terminal font size')
+    font = next(n for n in nodes() if n.get('class') == 'android.widget.SeekBar'
+                and int(re.findall(r'\d+', n.get('bounds'))[1]) >= y)
+    left, top, right, bottom = map(int, re.findall(r'\d+', font.get('bounds')))
+    shell('input', 'tap', (left + right) // 2, (top + bottom) // 2)
+    time.sleep(1)
+    size = int(prefs()['terminal_font_size'])
+    assert 16 <= size <= 18, size
+    locate(f'{size}sp')
+    shot('font-preview')
+    expected = {'liquid_glass': 'false', 'terminal_font_size': str(size),
                 'ui_style': 'GLASS', 'color_mode': 'AUTO'}
     for label, key, default in (
         ('Keep screen on while flashing', 'keep_screen_on', True),
@@ -220,7 +230,7 @@ def check():
     launch()
     tab(5)
     assert expected.items() <= prefs().items(), prefs()
-    locate('13sp')
+    locate(f'{size}sp')
     shell('settings', 'put', 'system', 'accelerometer_rotation', 0)
     shell('settings', 'put', 'system', 'user_rotation', 1)
     time.sleep(2)
