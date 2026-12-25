@@ -100,17 +100,17 @@ internal fun SettingsScreen(
                 )
             }
 
-            Panel(Modifier.padding(top = 10.dp), Lang.t("Tool availability", "Ketersediaan tool")) {
+            Panel(Modifier.padding(top = 10.dp), when (Lang.getLanguage()) { "pt-BR" -> "Ferramentas disponíveis"; else -> Lang.t("Tool availability", "Ketersediaan tool") }) {
                 SettingRow(
-                    Lang.t("Check", "Periksa"),
-                    Lang.t("Checks which root and image tools are available on this device.", "Memeriksa tool root dan image yang tersedia di perangkat ini."),
+                    when (Lang.getLanguage()) { "pt-BR" -> "Verificar"; else -> Lang.t("Check", "Periksa") },
+                    when (Lang.getLanguage()) { "pt-BR" -> "Verifica quais ferramentas de root e manipulação de imagens estão disponíveis neste dispositivo."; else -> Lang.t("Checks which root and image tools are available on this device.", "Memeriksa tool root dan image yang tersedia di perangkat ini.") },
                     onClick = if (controller.binaryProbing) null else { { controller.probeAllBinaries() } },
                 )
                 if (controller.binaryProbing) {
                     androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 14.dp))
                 }
                 for ((name, path) in controller.binaryProbes) {
-                    SettingRow(name, path ?: Lang.t("not found", "tidak ditemukan"))
+                    SettingRow(name, path ?: when (Lang.getLanguage()) { "pt-BR" -> "Não encontrado"; else -> Lang.t("not found", "tidak ditemukan") })
                 }
             }
         }
