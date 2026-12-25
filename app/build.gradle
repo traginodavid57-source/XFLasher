@@ -12,7 +12,7 @@ if (keystorePropertiesFile.exists()) {
 android {
     namespace 'com.xflasher.app'
     compileSdk 37
-    compileSdkMinor 1
+    compileSdkMinor 2
 
     defaultConfig {
         applicationId "com.xflasher.app"
