@@ -350,7 +350,8 @@ private fun ExpandableNavigation(
     val nativeGlass = style == NavStyle.HYPEROS_4
     val indicator = if (nativeGlass) GlassNavigationBarDefaults.indicatorColor() else if (material) colors.secondaryContainer else colors.primary.copy(alpha = if (glass) .22f else .16f)
     val activeTint = if (nativeGlass) MiuixTheme.colorScheme.onBackground else if (material) colors.onSecondaryContainer else colors.primary
-    val shape = RoundedCornerShape(if (style == NavStyle.HYPEROS_3) 24.dp else 32.dp)
+    val expressive = style == NavStyle.EXPRESSIVE
+    val shape = RoundedCornerShape(if (expressive || style == NavStyle.HYPEROS_3) 24.dp else if (material) 28.dp else 32.dp)
     val optical = if (nativeGlass) Modifier.glassPanel(
         backdrop = miuixBackdrop,
         shape = GlassShape(CornerSize(50), CornerSize(50), CornerSize(50), CornerSize(50)),
@@ -375,7 +376,7 @@ private fun ExpandableNavigation(
     val activeIndex = (drag?.roundToInt() ?: selectedIndex).coerceIn(items.indices)
     BoxWithConstraints(
         Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-            .widthIn(max = 520.dp).fillMaxWidth().height(60.dp)
+            .widthIn(max = 520.dp).fillMaxWidth().height(if (expressive) 64.dp else 60.dp)
             .then(optical)
             .padding(4.dp).selectableGroup()
             .pointerInput(items.size) {
@@ -430,8 +431,9 @@ private fun ExpandableNavigation(
         val widthWeight = weights[left] + (weights[right] - weights[left]) * fraction
         val pressedColor = if (nativeGlass) GlassNavigationBarDefaults.indicatorPressedColor() else indicator
         Box(Modifier.offset(x = maxWidth * (startWeight / totalWeight))
-            .width(maxWidth * (widthWeight / totalWeight)).fillMaxHeight()
-            .graphicsLayer { scaleX = pressScale * (1f + .12f * progress); scaleY = pressScale * (1f + .06f * progress) }
+            .width(maxWidth * (widthWeight / totalWeight))
+            .then(if (material) Modifier.padding(horizontal = 3.dp).align(Alignment.CenterStart).height(if (expressive) 30.dp else 32.dp) else Modifier.fillMaxHeight())
+            .graphicsLayer { scaleX = if (material) 1f else pressScale * (1f + .12f * progress); scaleY = if (material) 1f else pressScale * (1f + .06f * progress) }
             .background(androidx.compose.ui.graphics.lerp(indicator, pressedColor, progress.coerceIn(0f, 1f)), CircleShape))
         Row(Modifier.fillMaxSize().layerBackdrop(iconsBackdrop), verticalAlignment = Alignment.CenterVertically) {
         items.forEachIndexed { index, item ->
