@@ -1,5 +1,5 @@
 <resources>
-    <string name="v2_about_xflasher">⚡ Tentang XFLasher</string>
+    <string name="v2_about_xflasher">Tentang XFLasher</string>
     <string name="v2_add_to_queue">Tambah ke antrean</string>
     <string name="v2_advanced_engine_utilities_grouped_by_task">Semua alat lanjutan, dikelompokkan sesuai tugas</string>
     <string name="v2_all_features_in_the_tools_menu_are_still_experimental_t">Semua fitur di menu Alat ini masih eksperimental. Fitur ini disediakan untuk pengujian dan pengguna lanjutan, jadi sebagian fitur mungkin belum berjalan sempurna atau membuat perangkat gagal menyala.</string>

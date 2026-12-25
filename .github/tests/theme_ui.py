@@ -89,7 +89,7 @@ def prefs():
 def tab(index):
     labels = (
         ('Home', 'Beranda', 'Início'), ('Flash',), ('Backup',),
-        ('About', 'Tentang', 'Sobre'), ('Settings', 'Setelan', 'Ajustes'), ('Tools', 'Alat', 'Ferramentas'),
+        ('Tools', 'Alat', 'Ferramentas'), ('About', 'Tentang', 'Sobre'), ('Settings', 'Setelan', 'Ajustes'),
     )
     for node in nodes():
         if node.get('content-desc') in labels[index]:
@@ -146,13 +146,13 @@ def check_wallpaper():
     assert 5 < float(saved['wallpaper_blur']) < 7, saved
     tab(0)
     shot('wallpaper-home')
-    tab(4)
+    tab(5)
     shell('am', 'force-stop', PKG)
     launch()
     shot('wallpaper-restart')
     for key in ('wallpaper_dim', 'wallpaper_blur'):
         assert prefs()[key] == saved[key]
-    tab(4)
+    tab(5)
     tap('Reset', scroll=True)
     assert float(prefs()['wallpaper_blur']) == 0
     assert float(prefs()['wallpaper_dim']) == 0.55
@@ -166,15 +166,15 @@ def check():
     shot('home')
     locate('Home')
     locate('Kernel')
-    tab(5)
+    tab(3)
     locate('Experimental tools')
     tap('I understand')
     locate('Search tools')
     shot('tools')
     tab(0)
-    for i, title in enumerate(['Flash', 'Backup & restore', '⚡ About XFLasher', 'Appearance'], 1):
+    for i, title in enumerate(['Flash', 'Backup & restore', 'Tools', 'About XFLasher', 'Appearance'], 1):
         tab(i)
-        shot(['home', 'flash', 'backup', 'about', 'settings'][i])
+        shot(['home', 'flash', 'backup', 'tools', 'about', 'settings'][i])
         locate(title)
     for style, key, mode, value in (
         ('Material 3', 'MATERIAL', 'Light', 'LIGHT'),
@@ -188,7 +188,7 @@ def check():
         tap_choice(mode, ("System default", "Light", "Dark"))
         assert prefs()['color_mode'] == value, prefs()
         shot(key)
-        for i, title in enumerate(['Home', 'Flash', 'Backup & restore', '⚡ About XFLasher', 'Appearance']):
+        for i, title in enumerate(['Home', 'Flash', 'Backup & restore', 'Tools', 'About XFLasher', 'Appearance']):
             tab(i)
             locate(title)
             shot(f'{key}-{i}')
@@ -218,7 +218,7 @@ def check():
     shot('advanced')
     shell('am', 'force-stop', PKG)
     launch()
-    tab(4)
+    tab(5)
     assert expected.items() <= prefs().items(), prefs()
     locate('13sp')
     shell('settings', 'put', 'system', 'accelerometer_rotation', 0)
@@ -244,7 +244,7 @@ def check():
             shell('am', 'force-stop', PKG)
             launch()
             shot('home-pt')
-            tab(4)
+            tab(5)
             locate(title)
 
 

@@ -44,9 +44,9 @@ internal fun GlassBottomNavigation(
         NavItem(stringResource(R.string.home_title), Icons.Filled.Home),
         NavItem(stringResource(R.string.flash_center_title), Icons.Filled.FlashOn),
         NavItem(stringResource(R.string.backup_center_title), Icons.Filled.Backup),
+        NavItem(stringResource(R.string.nav_tools), Icons.Filled.Build),
         NavItem(stringResource(R.string.about_title), Icons.Filled.Info),
         NavItem(stringResource(R.string.nav_settings_short), Icons.Filled.Settings),
-        NavItem(stringResource(R.string.nav_tools), androidx.compose.material.icons.Icons.Filled.Build),
     )
     val appearance = LocalAppearance.current
     val colors = MaterialTheme.colorScheme

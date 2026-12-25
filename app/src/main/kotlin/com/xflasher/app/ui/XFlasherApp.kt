@@ -129,16 +129,16 @@ internal fun XFlasherApp(controller: AppController, onLanguage: () -> Unit) {
         }
     }
 
-    BackHandler(enabled = selectedTab == 5 && controller.toolPage != null) {
+    BackHandler(enabled = selectedTab == 3 && controller.toolPage != null) {
         controller.toolPage = null
     }
-    BackHandler(enabled = (selectedTab != 5 || controller.toolPage == null) && selectedTab != 0) {
+    BackHandler(enabled = (selectedTab != 3 || controller.toolPage == null) && selectedTab != 0) {
         selectedTab = 0
     }
 
     fun selectTab(index: Int) {
         selectedTab = index
-        if (index != 5) controller.toolPage = null
+        if (index != 3) controller.toolPage = null
         if (index == 1 && controller.partitionItems.isEmpty()) controller.refreshPartitions()
         if (index == 2) controller.refreshRecovery()
     }
@@ -156,7 +156,7 @@ internal fun XFlasherApp(controller: AppController, onLanguage: () -> Unit) {
                 Box(Modifier.fillMaxSize().windowInsetsPadding(
                     WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
                 ), contentAlignment = Alignment.TopCenter) {
-                    if (selectedTab == 4) {
+                    if (selectedTab == 5) {
                         SettingsScreen(wallpaper, bottom, onLanguage, controller::clearTempCache, controller)
                     } else {
                         Box(Modifier.widthIn(max = 820.dp).fillMaxSize().padding(bottom = bottom)) {
@@ -164,8 +164,8 @@ internal fun XFlasherApp(controller: AppController, onLanguage: () -> Unit) {
                                 0 -> HomeScreen(controller, ::selectTab, onLanguage)
                                 1 -> FlashScreen(controller)
                                 2 -> BackupScreen(controller)
-                                3 -> AboutScreen(controller)
-                                5 -> ToolsScreen(controller, onLanguage)
+                                3 -> ToolsScreen(controller, onLanguage)
+                                4 -> AboutScreen(controller)
                             }
                         }
                     }

@@ -40,7 +40,7 @@ fun HomeScreen(
 
     fun openTool(page: ToolPage) {
         controller.toolPage = page
-        onNavigate(5)
+        onNavigate(3)
     }
 
     LazyColumn(
