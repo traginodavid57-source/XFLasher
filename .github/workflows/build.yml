@@ -48,7 +48,7 @@ jobs:
           yes | $CMDLINE_TOOLS --licenses
           
           # Install required packages
-          $CMDLINE_TOOLS "platforms;android-37.1" "build-tools;36.0.0" "platform-tools"
+          $CMDLINE_TOOLS "platforms;android-37.2" "build-tools;36.0.0" "platform-tools"
           
           # Set ANDROID_HOME for Gradle
           echo "ANDROID_HOME=$SDK_DIR" >> $GITHUB_ENV
