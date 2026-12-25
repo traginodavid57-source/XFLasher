@@ -8,7 +8,7 @@ constraintlayout = "2.2.0"
 splashscreen = "1.0.1"
 composeBom = "2026.12.00"
 activityCompose = "1.12.4"
-backdrop = "1.0.6"
+backdrop = "2.0.2"
 miuix = "0.9.5-rc06"
 
 [libraries]
@@ -17,7 +17,7 @@ miuix-preference = { module = "top.yukonga.miuix.kmp:miuix-preference", version.
 miuix-glass = { module = "top.yukonga.miuix.kmp:miuix-glass", version.ref = "miuix" }
 miuix-blur = { module = "top.yukonga.miuix.kmp:miuix-blur", version.ref = "miuix" }
 miuix-material = { module = "top.yukonga.miuix.kmp:miuix-material", version.ref = "miuix" }
-kyant-shapes = { module = "io.github.kyant0:shapes", version = "1.2.0" }
+kyant-shapes = { module = "io.github.kyant0:shapes", version = "1.2.1" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 androidx-appcompat = { group = "androidx.appcompat", name = "appcompat", version.ref = "appcompat" }
 material = { group = "com.google.android.material", name = "material", version.ref = "material" }
