@@ -360,6 +360,14 @@ private fun ExpandableNavigation(
         stroke = GlassNavigationBarDefaults.stroke(),
         shadow = GlassShadows.Float,
         shading = false,
+    ) else if (material && backdrop != null && appearance.cardEffects) Modifier.drawBackdrop(
+        backdrop = backdrop,
+        shape = { shape },
+        effects = { if (appearance.cardBlur > 0f) blur(appearance.cardBlur.dp.toPx()) },
+        highlight = null,
+        shadow = null,
+        innerShadow = null,
+        onDrawSurface = { drawRect(surface.copy(alpha = 1f - appearance.cardTransparency / 100f)) },
     ) else if (backdrop != null && appearance.cardEffects) Modifier.drawBackdrop(
         backdrop = backdrop,
         shape = { shape },
@@ -432,8 +440,7 @@ private fun ExpandableNavigation(
         val pressedColor = if (nativeGlass) GlassNavigationBarDefaults.indicatorPressedColor() else indicator
         Box(Modifier.offset(x = maxWidth * (startWeight / totalWeight))
             .width(maxWidth * (widthWeight / totalWeight))
-            .fillMaxHeight()
-            .then(if (material) Modifier.padding(horizontal = 2.dp) else Modifier)
+            .then(if (material) Modifier.align(Alignment.CenterStart).height(52.dp).padding(horizontal = 1.dp) else Modifier.fillMaxHeight())
             .graphicsLayer { scaleX = if (material) 1f else pressScale * (1f + .12f * progress); scaleY = if (material) 1f else pressScale * (1f + .06f * progress) }
             .background(androidx.compose.ui.graphics.lerp(indicator, pressedColor, progress.coerceIn(0f, 1f)), CircleShape))
         Row(Modifier.fillMaxSize().layerBackdrop(iconsBackdrop), verticalAlignment = Alignment.CenterVertically) {
