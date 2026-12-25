@@ -39,6 +39,8 @@ import androidx.compose.ui.unit.dp
 import com.kyant.backdrop.Backdrop
 import com.kyant.backdrop.drawBackdrop
 import com.kyant.backdrop.effects.blur
+import com.kyant.backdrop.effects.lens
+import com.kyant.backdrop.highlight.Highlight
 import com.xflasher.app.glass.LiquidBottomTab
 import com.xflasher.app.glass.LiquidBottomTabs
 import androidx.compose.material.icons.Icons
@@ -321,7 +323,7 @@ private fun ExpandableNavigation(
     val select by rememberUpdatedState(onSelected)
     var drag by remember { mutableStateOf<Float?>(null) }
     val activeIndex = (drag?.roundToInt() ?: selectedIndex).coerceIn(items.indices)
-    Row(
+    BoxWithConstraints(
         Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
             .widthIn(max = 520.dp).fillMaxWidth().height(60.dp)
             .then(optical)
@@ -341,15 +343,33 @@ private fun ExpandableNavigation(
                     },
                 )
             },
-        verticalAlignment = Alignment.CenterVertically,
     ) {
+        val slot = maxWidth / items.size
+        val restingPosition by animateFloatAsState(selectedIndex.toFloat(), label = "Expandable indicator position")
+        val position = drag ?: restingPosition
+        val progress by animateFloatAsState(if (drag != null) 1f else 0f, label = "Lens press")
+        if (progress > .01f) {
+            val lensModifier = if (glass && backdrop != null && appearance.cardEffects) Modifier.drawBackdrop(
+                backdrop = backdrop,
+                shape = { CircleShape },
+                effects = {
+                    lens(10.dp.toPx() * progress, 14.dp.toPx() * progress, chromaticAberration = true)
+                },
+                highlight = { Highlight.Default.copy(alpha = progress) },
+                onDrawSurface = { drawRect(indicator.copy(alpha = .22f)) },
+            ) else Modifier.background(indicator, CircleShape)
+            Box(Modifier.offset(x = slot * position).width(slot).fillMaxHeight()
+                .graphicsLayer { scaleX = 1f + .12f * progress; scaleY = 1f + .12f * progress }
+                .then(lensModifier))
+        }
+        Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
         items.forEachIndexed { index, item ->
             val active = index == activeIndex
             val expanded = drag == null && index == selectedIndex
             val weight by animateFloatAsState(if (expanded) 2.5f else 1f, animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.85f, stiffness = 350f), label = "Expanded navigation width")
             val opacity by animateFloatAsState(if (expanded) 1f else 0f, animationSpec = androidx.compose.animation.core.tween(180), label = "Navigation label opacity")
             val lensScale by animateFloatAsState(
-                if (glass && active && drag != null) 1.12f else 1f,
+                1f,
                 animationSpec = androidx.compose.animation.core.spring(dampingRatio = .75f, stiffness = 400f),
                 label = "Glass lens scale",
             )
@@ -357,7 +377,7 @@ private fun ExpandableNavigation(
                 Modifier.weight(weight).fillMaxHeight()
                     .graphicsLayer { scaleX = lensScale; scaleY = lensScale }
                     .clip(CircleShape)
-                    .background(if (active) indicator else Color.Transparent)
+                    .background(if (active && drag == null && progress <= .01f) indicator else Color.Transparent)
                     .selectable(selected = index == selectedIndex, onClick = { onSelected(index) }, role = androidx.compose.ui.semantics.Role.Tab)
                     .padding(horizontal = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -374,4 +394,5 @@ private fun ExpandableNavigation(
             }
         }
     }
+}
 }
