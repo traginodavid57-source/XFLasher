@@ -41,6 +41,11 @@ import com.kyant.backdrop.drawBackdrop
 import com.kyant.backdrop.effects.blur
 import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.highlight.Highlight
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import com.kyant.backdrop.backdrops.rememberCombinedBackdrop
+import com.kyant.backdrop.shadow.Shadow
+import com.kyant.backdrop.shadow.InnerShadow
 import com.xflasher.app.glass.LiquidBottomTab
 import com.xflasher.app.glass.LiquidBottomTabs
 import androidx.compose.material.icons.Icons
@@ -319,6 +324,8 @@ private fun ExpandableNavigation(
         effects = { if (appearance.cardBlur > 0f) blur(appearance.cardBlur.dp.toPx()) },
         onDrawSurface = { drawRect(surface.copy(alpha = 1f - appearance.cardTransparency / 100f)) },
     ) else Modifier.clip(shape).background(surface)
+    val iconsBackdrop = rememberLayerBackdrop()
+    val lensBackdrop = if (backdrop != null) rememberCombinedBackdrop(backdrop, iconsBackdrop) else null
     val currentSelection by rememberUpdatedState(selectedIndex)
     val select by rememberUpdatedState(onSelected)
     var drag by remember { mutableStateOf<Float?>(null) }
@@ -348,21 +355,7 @@ private fun ExpandableNavigation(
         val restingPosition by animateFloatAsState(selectedIndex.toFloat(), label = "Expandable indicator position")
         val position = drag ?: restingPosition
         val progress by animateFloatAsState(if (drag != null) 1f else 0f, label = "Lens press")
-        if (progress > .01f) {
-            val lensModifier = if (glass && backdrop != null && appearance.cardEffects) Modifier.drawBackdrop(
-                backdrop = backdrop,
-                shape = { CircleShape },
-                effects = {
-                    lens(10.dp.toPx() * progress, 14.dp.toPx() * progress, chromaticAberration = true)
-                },
-                highlight = { Highlight.Default.copy(alpha = progress) },
-                onDrawSurface = { drawRect(indicator.copy(alpha = .22f)) },
-            ) else Modifier.background(indicator, CircleShape)
-            Box(Modifier.offset(x = slot * position).width(slot).fillMaxHeight()
-                .graphicsLayer { scaleX = 1f + .12f * progress; scaleY = 1f + .12f * progress }
-                .then(lensModifier))
-        }
-        Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxSize().layerBackdrop(iconsBackdrop), verticalAlignment = Alignment.CenterVertically) {
         items.forEachIndexed { index, item ->
             val active = index == activeIndex
             val expanded = drag == null && index == selectedIndex
@@ -394,5 +387,22 @@ private fun ExpandableNavigation(
             }
         }
     }
+        if (progress > .01f) {
+            val lensModifier = if (glass && lensBackdrop != null && appearance.cardEffects) Modifier.drawBackdrop(
+                backdrop = lensBackdrop,
+                shape = { CircleShape },
+                effects = {
+                    lens(10.dp.toPx() * progress, 14.dp.toPx() * progress, chromaticAberration = true)
+                },
+                highlight = { Highlight.Default.copy(alpha = progress) },
+                shadow = { Shadow(alpha = progress) },
+                innerShadow = { InnerShadow(radius = 8.dp * progress, alpha = progress) },
+                onDrawSurface = { drawRect(Color.White.copy(alpha = .12f * (1f - progress))) },
+            ) else Modifier.background(indicator, CircleShape)
+            Box(Modifier.offset(x = slot * position).width(slot).fillMaxHeight()
+                .graphicsLayer { scaleX = 1f + .39f * progress; scaleY = 1f + .12f * progress }
+                .then(lensModifier))
+        }
+
 }
 }
