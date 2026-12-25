@@ -217,16 +217,28 @@ private fun MaterialBar(
     expressive: Boolean,
 ) {
     val context = LocalContext.current
-    val dark = LocalAppearance.current.dark
+    val appearance = LocalAppearance.current
+    val dark = appearance.dark
     val fallback = MaterialTheme.colorScheme
     val colors = remember(context, dark, fallback) {
         if (android.os.Build.VERSION.SDK_INT < 31) fallback
         else if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
     }
+    val shape = RoundedCornerShape(if (expressive) 24.dp else 28.dp)
+    val surface = colors.surfaceContainerHigh
+    val optical = if (backdrop != null && appearance.cardEffects) Modifier.drawBackdrop(
+        backdrop = backdrop,
+        shape = { shape },
+        effects = { if (appearance.cardBlur > 0f) blur(appearance.cardBlur.dp.toPx()) },
+        highlight = null,
+        shadow = null,
+        innerShadow = null,
+        onDrawSurface = { drawRect(surface.copy(alpha = 1f - appearance.cardTransparency / 100f)) },
+    ) else Modifier.clip(shape).background(surface)
     val modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp)
         .widthIn(max = 520.dp).fillMaxWidth()
         .height(if (expressive) 64.dp else 60.dp)
-        .frostedBar(backdrop, colors.surfaceContainerHigh, if (expressive) 24.dp else 28.dp)
+        .then(optical)
     val showLabels = LocalAppearance.current.navigationLabels
     val currentSelection by rememberUpdatedState(selectedIndex)
     val select by rememberUpdatedState(onSelected)
@@ -251,9 +263,9 @@ private fun MaterialBar(
             )
         }) {
             val slot = maxWidth / items.size
-            val indicatorWidth = minOf(slot - 4.dp, if (expressive) 48.dp else 56.dp)
-            val indicatorHeight = if (expressive) 30.dp else 32.dp
-            val indicatorTop = if (showLabels) (maxHeight - indicatorHeight - 14.dp) / 2 else (maxHeight - indicatorHeight) / 2
+            val indicatorWidth = slot - 4.dp
+            val indicatorHeight = maxHeight - 8.dp
+            val indicatorTop = (maxHeight - indicatorHeight) / 2
             Box(Modifier.offset(x = slot * position + (slot - indicatorWidth) / 2, y = indicatorTop)
                 .size(indicatorWidth, indicatorHeight)
                 .background(colors.secondaryContainer, CircleShape))
@@ -266,12 +278,12 @@ private fun MaterialBar(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center,
                     ) {
-                        Box(Modifier.height(indicatorHeight), contentAlignment = Alignment.Center) {
+                        Box(Modifier.height(if (showLabels) 30.dp else 32.dp), contentAlignment = Alignment.Center) {
                             Icon(item.icon, item.label, Modifier.size(24.dp),
                                 if (active) colors.onSecondaryContainer else colors.onSurfaceVariant)
                         }
                         if (showLabels) Text(item.caption, fontSize = 10.sp, lineHeight = 14.sp,
-                            maxLines = 1, overflow = TextOverflow.Ellipsis, color = colors.onSurface)
+                            maxLines = 1, overflow = TextOverflow.Ellipsis, color = if (active) colors.onSecondaryContainer else colors.onSurfaceVariant)
                     }
                 }
             }
