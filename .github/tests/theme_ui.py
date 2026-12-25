@@ -159,6 +159,21 @@ def check_wallpaper():
     tap('Reset', scroll=True)
     assert float(prefs()['wallpaper_blur']) == 0
     assert float(prefs()['wallpaper_dim']) == 0.55
+    shell('input', 'swipe', 330, 320, 330, 1350, 400)
+    time.sleep(1)
+    for theme in ('MATERIAL', 'MIUIX', 'GLASS'):
+        switch_theme(theme)
+        if theme == 'MIUIX':
+            tap('Glass effects')
+            assert prefs()['liquid_glass'] == 'true'
+        for index in ((0, 2, 1) if theme != 'GLASS' else (0,)):
+            if theme != 'GLASS':
+                select_navigation(theme, index, 'wallpaper-')
+            else:
+                shot('wallpaper-nav-GLASS')
+            landscape(f'wallpaper-{theme}-{index}')
+        if theme == 'MIUIX':
+            tap('Glass effects')
     tap('Remove', scroll=True)
     assert b'wallpaper' not in shell('run-as', PKG, 'ls', 'files')
     shot('wallpaper-removed')
@@ -176,6 +191,58 @@ def set_font(key):
     locate(f'{size}sp')
     shot(f'font-preview-{key}')
     return size
+
+
+NAVIGATION = {
+    'MIUIX': ('nav_miuix', ('HyperOS 3', 'HyperOS 4', 'Liquid Glass'),
+              ('HYPEROS_3', 'HYPEROS_4', 'GLASS')),
+    'MATERIAL': ('nav_material', ('Material You', 'Material 3 Expressive', 'Liquid Glass'),
+                 ('MATERIAL_YOU', 'EXPRESSIVE', 'GLASS')),
+}
+
+
+def switch_theme(theme):
+    styles = {'GLASS': 'Liquid Glass', 'MIUIX': 'Miuix (HyperOS)', 'MATERIAL': 'Material 3'}
+    tap('Interface style')
+    tap_choice(styles[theme], tuple(styles.values()))
+    assert prefs()['ui_style'] == theme
+    if theme in NAVIGATION:
+        pref, labels, values = NAVIGATION[theme]
+        locate(labels[values.index(prefs()[pref])])
+
+
+def landscape(name):
+    shell('settings', 'put', 'system', 'accelerometer_rotation', 0)
+    shell('settings', 'put', 'system', 'user_rotation', 1)
+    try:
+        time.sleep(2)
+        shot(name + '-landscape')
+        locate('Appearance')
+    finally:
+        shell('settings', 'put', 'system', 'user_rotation', 0)
+        time.sleep(2)
+
+
+def select_navigation(theme, index, prefix=''):
+    pref, labels, values = NAVIGATION[theme]
+    tap('Navigation bar style')
+    shot(f'{prefix}nav-menu-{theme}-{index}')
+    tap_choice(labels[index], labels)
+    assert prefs()[pref] == values[index], prefs()
+    locate('Appearance')
+    shot(f'{prefix}nav-{theme}-{values[index]}')
+
+
+def check_navigation(theme):
+    if theme == 'GLASS':
+        assert all(n.get('text') != 'Navigation bar style' for n in nodes())
+        return
+    pref, labels, values = NAVIGATION[theme]
+    assert prefs().get(pref, values[0]) == values[0]
+    for index in (0, 2, 1):
+        select_navigation(theme, index)
+        if int(shell('getprop', 'ro.build.version.sdk')) >= 35:
+            landscape(f'nav-{theme}-{index}')
 
 
 def check():
@@ -206,6 +273,7 @@ def check():
         tap_choice(mode, ("System default", "Light", "Dark"))
         assert prefs()['color_mode'] == value, prefs()
         shot(key)
+        check_navigation(key)
         for i, title in enumerate(['Home', 'Flash', 'Backup & restore', 'Tools', 'About XFLasher', 'Appearance']):
             tab(i)
             locate(title)
@@ -217,9 +285,12 @@ def check():
             assert prefs()['liquid_glass'] == 'false'
         if key == 'GLASS':
             assert all(node.get('text') != 'Glass effects' for node in nodes())
+    assert prefs()['nav_miuix'] == 'HYPEROS_4'
+    assert prefs()['nav_material'] == 'EXPRESSIVE'
     size = set_font('GLASS')
     expected = {'liquid_glass': 'false', 'terminal_font_size': str(size),
-                'ui_style': 'GLASS', 'color_mode': 'AUTO'}
+                'ui_style': 'GLASS', 'color_mode': 'AUTO',
+                'nav_miuix': 'HYPEROS_4', 'nav_material': 'EXPRESSIVE'}
     for label, key, default in (
         ('Keep screen on while flashing', 'keep_screen_on', True),
         ('Terminal animation', 'enable_anim', True),
@@ -283,3 +354,8 @@ finally:
     shot('last')
     (SHOTS / 'crash.txt').write_bytes(adb('logcat', '-d', '-b', 'crash'))
     (SHOTS / 'memory.txt').write_bytes(shell('dumpsys', 'meminfo', PKG))
+    logs = adb('logcat', '-d', '-b', 'main', '-b', 'system', '-t', '1500')
+    (SHOTS / 'rendering.txt').write_bytes(b'\n'.join(
+        line for line in logs.splitlines()
+        if any(key in line for key in (b'ANR in ' + PKG.encode(), b'AndroidRuntime', b'HWUI', b'RenderThread'))
+    ))
