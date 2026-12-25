@@ -1,6 +1,14 @@
 package com.xflasher.app
 
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberUpdatedState
+import kotlin.math.roundToInt
 import androidx.compose.runtime.remember
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
@@ -176,40 +184,52 @@ private fun MaterialBar(
         .widthIn(max = 520.dp).fillMaxWidth()
         .height(if (expressive) 64.dp else 60.dp)
         .frostedBar(backdrop, colors.surfaceContainerHigh, if (expressive) 24.dp else 28.dp)
-    val insets = WindowInsets(0, 0, 0, 0)
+    val showLabels = LocalAppearance.current.navigationLabels
+    val currentSelection by rememberUpdatedState(selectedIndex)
+    val select by rememberUpdatedState(onSelected)
+    var dragPosition by remember { mutableStateOf<Float?>(null) }
+    val animatedPosition by animateFloatAsState(selectedIndex.toFloat(), label = "Material navigation indicator")
+    val position = dragPosition ?: animatedPosition
     MaterialTheme(colorScheme = colors) {
-        if (expressive) {
-            Row(modifier.selectableGroup(), verticalAlignment = Alignment.CenterVertically) {
+        BoxWithConstraints(modifier.pointerInput(items.size) {
+            detectHorizontalDragGestures(
+                onDragStart = { dragPosition = currentSelection.toFloat() },
+                onDragCancel = { dragPosition = null },
+                onDragEnd = {
+                    dragPosition?.let { select(it.roundToInt().coerceIn(items.indices)) }
+                    dragPosition = null
+                },
+                onHorizontalDrag = { change, amount ->
+                    change.consume()
+                    val slotWidth = size.width.toFloat() / items.size
+                    dragPosition = ((dragPosition ?: currentSelection.toFloat()) + amount / slotWidth)
+                        .coerceIn(0f, items.lastIndex.toFloat())
+                },
+            )
+        }) {
+            val slot = maxWidth / items.size
+            val indicatorWidth = minOf(slot - 4.dp, if (expressive) 48.dp else 56.dp)
+            val indicatorHeight = if (expressive) 30.dp else 32.dp
+            val indicatorTop = if (showLabels) (maxHeight - indicatorHeight - 14.dp) / 2 else (maxHeight - indicatorHeight) / 2
+            Box(Modifier.offset(x = slot * position + (slot - indicatorWidth) / 2, y = indicatorTop)
+                .size(indicatorWidth, indicatorHeight)
+                .background(colors.secondaryContainer, CircleShape))
+            Row(Modifier.fillMaxSize().selectableGroup(), verticalAlignment = Alignment.CenterVertically) {
                 items.forEachIndexed { index, item ->
-                    val active = index == selectedIndex
-                    val tint = if (active) colors.onSecondaryContainer else colors.onSurfaceVariant
+                    val active = index == position.roundToInt()
                     Column(
                         Modifier.weight(1f).fillMaxHeight()
-                            .selectable(selected = active, onClick = { onSelected(index) }, role = androidx.compose.ui.semantics.Role.Tab),
+                            .selectable(selected = index == selectedIndex, onClick = { onSelected(index) }, role = androidx.compose.ui.semantics.Role.Tab),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center,
                     ) {
-                        Box(
-                            Modifier.width(40.dp).height(30.dp)
-                                .background(if (active) colors.secondaryContainer else Color.Transparent, CircleShape),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(item.icon, item.label, Modifier.size(24.dp), tint)
+                        Box(Modifier.height(indicatorHeight), contentAlignment = Alignment.Center) {
+                            Icon(item.icon, item.label, Modifier.size(24.dp),
+                                if (active) colors.onSecondaryContainer else colors.onSurfaceVariant)
                         }
-                        if (LocalAppearance.current.navigationLabels) Text(item.caption, fontSize = 10.sp, maxLines = 1,
-                            overflow = TextOverflow.Ellipsis, color = colors.onSurface)
+                        if (showLabels) Text(item.caption, fontSize = 10.sp, lineHeight = 14.sp,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis, color = colors.onSurface)
                     }
-                }
-            }
-        } else {
-            NavigationBar(modifier, containerColor = Color.Transparent, windowInsets = insets) {
-                items.forEachIndexed { index, item ->
-                    NavigationBarItem(
-                        selected = index == selectedIndex,
-                        onClick = { onSelected(index) },
-                        icon = { Icon(item.icon, item.label) },
-                        label = if (LocalAppearance.current.navigationLabels) ({ Text(item.caption, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }) else null,
-                    )
                 }
             }
         }
