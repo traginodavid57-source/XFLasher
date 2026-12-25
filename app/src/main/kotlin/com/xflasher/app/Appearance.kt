@@ -43,6 +43,22 @@ internal enum class ColorMode(val title: Int) {
 internal class Appearance(private val prefs: SharedPreferences) {
     var effects by mutableStateOf(prefs.getBoolean("liquid_glass", true))
         private set
+    var cardEffects by mutableStateOf(prefs.getBoolean("card_effects", true))
+        private set
+    var cardBlur by mutableStateOf(prefs.getFloat("card_blur", 28f).coerceIn(0f, 60f))
+        private set
+    var cardTransparency by mutableStateOf(prefs.getFloat("card_transparency", 55f).coerceIn(0f, 100f))
+        private set
+
+    fun enableCardEffects(value: Boolean) {
+        cardEffects = value
+        prefs.edit().putBoolean("card_effects", value).apply()
+    }
+    fun changeCardBlur(value: Float) { cardBlur = value.coerceIn(0f, 60f) }
+    fun changeCardTransparency(value: Float) { cardTransparency = value.coerceIn(0f, 100f) }
+    fun saveCardEffects() {
+        prefs.edit().putFloat("card_blur", cardBlur).putFloat("card_transparency", cardTransparency).apply()
+    }
     // Older versions used the effects flag as the entire style selector.
     var style by mutableStateOf(UiStyle.entries.find { it.name == prefs.getString("ui_style", null) }
         ?: if (effects) UiStyle.GLASS else UiStyle.MATERIAL)
