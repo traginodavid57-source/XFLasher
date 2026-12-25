@@ -9,10 +9,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.ui.res.stringResource
 import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.Checkbox as MiuixCheckbox
 import top.yukonga.miuix.kmp.extra.SuperSwitch
-import top.yukonga.miuix.kmp.extra.WindowBottomSheet
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -167,25 +164,6 @@ private fun ToggleRow(title: String, subtitle: String, checked: Boolean, onChang
 
 @Composable
 private fun ChoiceRow(title: String, choices: List<String>, selected: Int, select: (Int) -> Unit) {
-    var open by remember { mutableStateOf(false) }
-    SettingRow(title, choices[selected], onClick = { open = true })
-    val miuix = LocalAppearance.current.style == UiStyle.MIUIX
-    val options: @Composable () -> Unit = {
-        Column(Modifier.verticalScroll(rememberScrollState())) {
-            choices.forEachIndexed { index, label ->
-                SettingRow(label, "", onClick = { open = false; select(index) }) {
-                    if (miuix) MiuixCheckbox(index == selected, null)
-                    else RadioButton(index == selected, null)
-                }
-            }
-        }
-    }
-    WindowBottomSheet(
-        show = open,
-        title = title,
-        backgroundColor = MaterialTheme.colorScheme.surfaceContainer,
-        onDismissRequest = { open = false },
-    ) {
-        Column(Modifier.navigationBarsPadding()) { options() }
-    }
+    val sheet = LocalSelection.current
+    SettingRow(title, choices[selected], onClick = { sheet.choices(title, choices, selected, select) })
 }

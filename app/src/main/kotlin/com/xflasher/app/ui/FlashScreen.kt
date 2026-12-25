@@ -11,24 +11,20 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import com.xflasher.app.AppController
 import com.xflasher.app.FlashSection
 import com.xflasher.app.Lang
+import com.xflasher.app.LocalSelection
 import com.xflasher.app.R
 import com.xflasher.app.core.HeaderSanity
 import kotlinx.coroutines.launch
@@ -49,7 +46,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun FlashScreen(controller: AppController) {
     val scope = rememberCoroutineScope()
-    var showPartitionPicker by remember { mutableStateOf(false) }
+    val selection = LocalSelection.current
     var showConfirmImage by remember { mutableStateOf(false) }
     var showConfirmZip by remember { mutableStateOf(false) }
     var profileName by remember { mutableStateOf("") }
@@ -195,7 +192,11 @@ fun FlashScreen(controller: AppController) {
                         Spacer(Modifier.height(8.dp))
                         SecondaryAction(
                             text = Lang.string(R.string.v2_choose_partition),
-                            onClick = { showPartitionPicker = true },
+                            onClick = {
+                                selection.open(Lang.string(R.string.v2_choose_partition)) {
+                                    PartitionPicker(controller)
+                                }
+                            },
                             modifier = Modifier.fillMaxWidth()
                         )
 
@@ -626,69 +627,6 @@ fun FlashScreen(controller: AppController) {
         }
     }
 
-    if (showPartitionPicker) {
-        var customPartition by remember { mutableStateOf("") }
-        AlertDialog(
-            onDismissRequest = { showPartitionPicker = false },
-            shape = RoundedCornerShape(10.dp),
-            containerColor = MaterialTheme.colorScheme.surface,
-            title = {
-                Text(
-                    text = Lang.t("Select target partition", "Pilih partisi tujuan"),
-                    style = MaterialTheme.typography.titleLarge
-                )
-            },
-            text = {
-                Column {
-                    Text(
-                        text = Lang.string(R.string.v2_detected_partitions_are_listed_first_you_can_also_type_),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    LazyColumn(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(max = 300.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        items(controller.partitionItems) { item ->
-                            ChoiceRow(
-                                title = item.label,
-                                selected = controller.selectedPartition == item.name,
-                                onClick = {
-                                    controller.selectedPartition = item.name
-                                    showPartitionPicker = false
-                                }
-                            )
-                        }
-                    }
-                    Spacer(Modifier.height(10.dp))
-                    XFTextField(
-                        value = customPartition,
-                        onValueChange = { customPartition = it },
-                        label = Lang.string(R.string.v2_custom_partition_name)
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    SecondaryAction(
-                        text = Lang.string(R.string.v2_use_custom_partition),
-                        onClick = {
-                            controller.selectedPartition = customPartition.trim()
-                            showPartitionPicker = false
-                        },
-                        enabled = customPartition.trim().matches(Regex("[a-zA-Z0-9_][a-zA-Z0-9_.-]*")),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { showPartitionPicker = false }) {
-                    Text(Lang.string(R.string.v2_close))
-                }
-            }
-        )
-    }
-
     if (showConfirmImage) {
         val file = controller.selectedImage
         val partition = controller.selectedPartition.trim()
@@ -718,5 +656,45 @@ fun FlashScreen(controller: AppController) {
             onDismiss = { showConfirmZip = false },
             danger = true
         )
+    }
+}
+
+
+@Composable
+private fun PartitionPicker(controller: AppController) {
+    val selection = LocalSelection.current
+    var customPartition by remember { mutableStateOf("") }
+    LazyColumn(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        item {
+            Text(
+                text = Lang.string(R.string.v2_detected_partitions_are_listed_first_you_can_also_type_),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        items(controller.partitionItems) { item ->
+            ChoiceRow(
+                title = item.label,
+                selected = controller.selectedPartition == item.name,
+                onClick = { selection.close { controller.selectedPartition = item.name } },
+            )
+        }
+        item {
+            XFTextField(
+                value = customPartition,
+                onValueChange = { customPartition = it },
+                label = Lang.string(R.string.v2_custom_partition_name),
+            )
+            Spacer(Modifier.height(8.dp))
+            SecondaryAction(
+                text = Lang.string(R.string.v2_use_custom_partition),
+                onClick = { selection.close { controller.selectedPartition = customPartition.trim() } },
+                enabled = customPartition.trim().matches(Regex("[a-zA-Z0-9_][a-zA-Z0-9_.-]*")),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
     }
 }

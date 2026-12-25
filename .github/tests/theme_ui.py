@@ -111,6 +111,8 @@ def check_wallpaper():
           '-d', 'file://' + fixture)
     time.sleep(2)
     tap('Choose image', scroll=True)
+    shot('wallpaper-source')
+    tap('Custom background')
     shot('picker')
     for n in nodes():
         if n.get('package') == PKG:
@@ -162,6 +164,20 @@ def check_wallpaper():
     shot('wallpaper-removed')
 
 
+def set_font(key):
+    _, y = locate('Terminal font size')
+    font = next(n for n in nodes() if n.get('class') == 'android.widget.SeekBar'
+                and int(re.findall(r'\d+', n.get('bounds'))[1]) >= y)
+    left, top, right, bottom = map(int, re.findall(r'\d+', font.get('bounds')))
+    shell('input', 'tap', (left + right) // 2, (top + bottom) // 2)
+    time.sleep(1)
+    size = int(prefs()['terminal_font_size'])
+    assert 16 <= size <= 18, size
+    locate(f'{size}sp')
+    shot(f'font-preview-{key}')
+    return size
+
+
 def check():
     launch()
     shot('home')
@@ -183,6 +199,7 @@ def check():
         ('Liquid Glass', 'GLASS', 'System default', 'AUTO'),
     ):
         tap('Interface style')
+        shot(f'menu-{key}')
         tap_choice(style, ("Liquid Glass", "Miuix (HyperOS)", "Material 3"))
         assert prefs()['ui_style'] == key, prefs()
         tap('Color mode')
@@ -193,21 +210,14 @@ def check():
             tab(i)
             locate(title)
             shot(f'{key}-{i}')
+        if key != 'GLASS':
+            set_font(key)
         if key == 'MIUIX':
             tap('Glass effects')
             assert prefs()['liquid_glass'] == 'false'
         if key == 'GLASS':
             assert all(node.get('text') != 'Glass effects' for node in nodes())
-    x, y = locate('Terminal font size')
-    font = next(n for n in nodes() if n.get('class') == 'android.widget.SeekBar'
-                and int(re.findall(r'\d+', n.get('bounds'))[1]) >= y)
-    left, top, right, bottom = map(int, re.findall(r'\d+', font.get('bounds')))
-    shell('input', 'tap', (left + right) // 2, (top + bottom) // 2)
-    time.sleep(1)
-    size = int(prefs()['terminal_font_size'])
-    assert 16 <= size <= 18, size
-    locate(f'{size}sp')
-    shot('font-preview')
+    size = set_font('GLASS')
     expected = {'liquid_glass': 'false', 'terminal_font_size': str(size),
                 'ui_style': 'GLASS', 'color_mode': 'AUTO'}
     for label, key, default in (
@@ -244,6 +254,7 @@ def check():
         ('Idioma', 'English', 'en', 'Appearance'),
     ):
         tap(label, scroll=True)
+        shot(f'language-menu-{tag}')
         tap(language)
         time.sleep(2)
         shell('input', 'swipe', 330, 320, 330, 1200, 400)

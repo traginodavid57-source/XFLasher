@@ -83,7 +83,12 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.*
 
 @Composable
-internal fun XFlasherApp(controller: AppController, onLanguage: () -> Unit) {
+internal fun XFlasherApp(controller: AppController) {
+    val selection = LocalSelection.current
+    val onLanguage = {
+        selection.choices(Lang.string(R.string.ui_select_language), Lang.names.toList(),
+            Lang.tags.indexOf(Lang.getLanguage())) { Lang.setLanguage(Lang.tags[it]) }
+    }
     val context = LocalContext.current
     val activity = context as? Activity
     val snackbarHostState = remember { SnackbarHostState() }

@@ -38,6 +38,8 @@ internal class Wallpaper(private val context: Context) {
 
     var image by mutableStateOf<ImageBitmap?>(null)
         private set
+    var source by mutableIntStateOf(prefs.getInt("wallpaper_source", 0))
+        private set
     var busy by mutableStateOf(false)
         private set
     var dim by mutableFloatStateOf(prefs.getFloat("wallpaper_dim", DIM).coerceIn(0f, .9f))
@@ -113,12 +115,18 @@ internal class Wallpaper(private val context: Context) {
                 }.getOrNull()
             } ?: return false
             image = result
+            source = flag
+            prefs.edit().putInt("wallpaper_source", source).apply()
             return true
         } finally { busy = false }
     }
 
     fun remove() {
-        if (!busy && (!file.exists() || file.delete())) image = null
+        if (!busy && (!file.exists() || file.delete())) {
+            image = null
+            source = 0
+            prefs.edit().remove("wallpaper_source").apply()
+        }
     }
 
     fun save() = prefs.edit().putFloat("wallpaper_dim", dim).putFloat("wallpaper_blur", blur).apply()
@@ -161,11 +169,6 @@ internal fun WallpaperControls(wallpaper: Wallpaper) {
             ).show()
         }
     }
-    SettingRow(
-        stringResource(R.string.ui_choose_image),
-        stringResource(R.string.ui_custom_background),
-        onClick = { picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) },
-    )
     var denied by remember { mutableIntStateOf(0) }
     fun read(flag: Int, root: Boolean = false) {
         if (wallpaper.busy) return
@@ -177,14 +180,30 @@ internal fun WallpaperControls(wallpaper: Wallpaper) {
             }
         }
     }
-    for (flag in listOf(WallpaperManager.FLAG_SYSTEM, WallpaperManager.FLAG_LOCK)) {
-        val label = if (flag == WallpaperManager.FLAG_SYSTEM) stringResource(R.string.ui_home_screen)
-            else stringResource(R.string.ui_lock_screen)
-        SettingRow(label, stringResource(R.string.ui_import_a_static_copy), onClick = { read(flag) })
-        if (denied == flag) {
-            SettingRow(stringResource(R.string.ui_retry_with_root),
-                stringResource(R.string.ui_read_only), onClick = { read(flag, true) })
+    val selection = LocalSelection.current
+    val title = stringResource(R.string.ui_choose_image)
+    val sources = listOf(
+        stringResource(R.string.ui_custom_background),
+        stringResource(R.string.ui_home_screen),
+        stringResource(R.string.ui_lock_screen),
+    )
+    val selected = if (wallpaper.image == null) -1 else when (wallpaper.source) {
+        WallpaperManager.FLAG_SYSTEM -> 1
+        WallpaperManager.FLAG_LOCK -> 2
+        else -> 0
+    }
+    SettingRow(title, sources.getOrNull(selected).orEmpty(), onClick = {
+        selection.choices(title, sources, selected) { index ->
+            when (index) {
+                0 -> picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
+                1 -> read(WallpaperManager.FLAG_SYSTEM)
+                2 -> read(WallpaperManager.FLAG_LOCK)
+            }
         }
+    })
+    if (denied != 0) {
+        SettingRow(stringResource(R.string.ui_retry_with_root),
+            stringResource(R.string.ui_read_only), onClick = { read(denied, true) })
     }
     if (wallpaper.image == null) return
 
