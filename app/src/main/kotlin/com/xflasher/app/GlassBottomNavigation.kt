@@ -366,6 +366,7 @@ private fun ExpandableNavigation(
     val lensBackdrop = if (backdrop != null) rememberCombinedBackdrop(backdrop, iconsBackdrop) else null
     val currentSelection by rememberUpdatedState(selectedIndex)
     val select by rememberUpdatedState(onSelected)
+    var pressed by remember { mutableStateOf(false) }
     var drag by remember { mutableStateOf<Float?>(null) }
     var releasedPosition by remember { mutableStateOf<Float?>(null) }
     val activeIndex = (drag?.roundToInt() ?: selectedIndex).coerceIn(items.indices)
@@ -374,6 +375,14 @@ private fun ExpandableNavigation(
             .widthIn(max = 520.dp).fillMaxWidth().height(60.dp)
             .then(optical)
             .padding(4.dp).selectableGroup()
+            .pointerInput(items.size) {
+                awaitPointerEventScope {
+                    while (true) {
+                        val event = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                        pressed = event.changes.any { it.pressed }
+                    }
+                }
+            }
             .pointerInput(items.size) {
                 detectHorizontalDragGestures(
                     onDragStart = { drag = releasedPosition ?: currentSelection.toFloat() },
@@ -403,7 +412,8 @@ private fun ExpandableNavigation(
             }
         }
         val position = drag ?: releasedPosition?.let { positionAnimation.value } ?: positionAnimation.value
-        val progress by animateFloatAsState(if (drag != null) 1f else 0f, label = "Lens press")
+        val progress by animateFloatAsState(if (drag != null) 1f else 0f, label = "Lens drag")
+        val pressScale by animateFloatAsState(if (nativeGlass && pressed && drag == null) .90f else 1f, animationSpec = androidx.compose.animation.core.spring(dampingRatio = .85f, stiffness = 500f), label = "MIUIX capsule press")
         val weights = items.indices.map { index ->
             val w by animateFloatAsState(if (drag == null && index == selectedIndex) 2.5f else 1f, animationSpec = androidx.compose.animation.core.spring(dampingRatio = .85f, stiffness = 350f), label = "Expandable slot $index")
             w.coerceAtLeast(1f)
@@ -418,7 +428,7 @@ private fun ExpandableNavigation(
         val pressedColor = if (nativeGlass) GlassNavigationBarDefaults.indicatorPressedColor() else indicator
         Box(Modifier.offset(x = maxWidth * (startWeight / totalWeight))
             .width(maxWidth * (widthWeight / totalWeight)).fillMaxHeight()
-            .graphicsLayer { scaleX = 1f + .12f * progress; scaleY = 1f + .06f * progress }
+            .graphicsLayer { scaleX = pressScale * (1f + .12f * progress); scaleY = pressScale * (1f + .06f * progress) }
             .background(androidx.compose.ui.graphics.lerp(indicator, pressedColor, progress.coerceIn(0f, 1f)), CircleShape))
         Row(Modifier.fillMaxSize().layerBackdrop(iconsBackdrop), verticalAlignment = Alignment.CenterVertically) {
         items.forEachIndexed { index, item ->
