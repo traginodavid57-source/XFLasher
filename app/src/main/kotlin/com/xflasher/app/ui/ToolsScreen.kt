@@ -18,7 +18,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
@@ -124,16 +123,6 @@ private val toolGroups = listOf(
                 ToolPage.HISTORY, HistoryIcon,
                 R.string.v2_flash_history,
                 R.string.v2_history_description
-            )
-        )
-    ),
-    ToolGroup(
-        R.string.v2_system_preferences,
-        listOf(
-            ToolEntry(
-                ToolPage.SETTINGS, Icons.Outlined.Settings,
-                R.string.v2_settings_device_check,
-                R.string.v2_settings_description
             )
         )
     )
