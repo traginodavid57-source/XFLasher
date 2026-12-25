@@ -108,3 +108,7 @@ Rollback: git revert --no-commit 5d5abfa..HEAD && git commit.
 - Referência InstallerX Revived, MiuixGlassNavigationBar.kt, Miuix 0.9.5-rc06. O módulo GlassNavigationBar requer Kotlin 2.5 e Compose 1.13. A variante HyperOS 4 usa FloatingNavigationBar 0.8.7 com ícones e texto, contorno e indicador animado local. HyperOS 3 usa ícones. Material You usa NavigationBar e Expressive usa ShortNavigationBar do Material 3 1.4.0. Dependências mantidas.
 - Debug 32764c1 compilado no Termux. Assinatura v2, aapt2, recursos nos três idiomas e sintaxe de theme_ui.py verificados. Teste JVM com preferências simuladas passou nas sete combinações, três modos, troca de tema e recuperação de preferências antigas e inválidas.
 - O teste de emulador inclui capturas por estilo, rotação, wallpaper, persistência e logs. ADB sem dispositivos. Pendentes execução real, screenshots, desempenho e análise de logcat. Nenhuma operação de flash ou escrita em partições.
+
+## Atualização do Kotlin e Compose
+- Kotlin e compilador Compose 2.5.0, Compose BOM 2026.12.00, AGP 9.4.1 com Kotlin integrado e Gradle 9.6.0. O Compose UI 1.13.1 exige SDK 37.1. Atualizados compileSdk e a instalação no build.yml. Java 17, minSdk 29, targetSdk 34, Miuix 0.8.7 e Backdrop 1.0.6 mantidos.
+- Debug compilado no Termux com aapt2 local. Assinatura v2 verificada. APK contém UI, Foundation e Runtime 1.13.1 e Material 3 1.5.0. Avisos de APIs obsoletas em Slider, Checkbox, ModalBottomSheet e cores das barras do sistema. Pendente teste em dispositivo e validação no GitHub Actions.

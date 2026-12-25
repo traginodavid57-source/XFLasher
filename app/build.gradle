@@ -1,6 +1,5 @@
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
 }
 
@@ -12,7 +11,8 @@ if (keystorePropertiesFile.exists()) {
 
 android {
     namespace 'com.xflasher.app'
-    compileSdk 36
+    compileSdk 37
+    compileSdkMinor 1
 
     defaultConfig {
         applicationId "com.xflasher.app"
