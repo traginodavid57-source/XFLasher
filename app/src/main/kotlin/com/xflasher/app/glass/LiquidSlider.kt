@@ -63,7 +63,8 @@ fun LiquidSlider(
     modifier: Modifier = Modifier,
     steps: Int = 0,
 ) {
-    val isLightTheme = !com.xflasher.app.LocalAppearance.current.dark
+    val appearance = com.xflasher.app.LocalAppearance.current
+    val isLightTheme = !appearance.dark
     val accentColor =
         if (isLightTheme) Color(0xFF0088FF)
         else Color(0xFF0091FF)
@@ -111,7 +112,7 @@ fun LiquidSlider(
                     draggedValue = (draggedValue + if (isLtr) delta else -delta).coerceIn(valueRange)
                     change(draggedValue)
                 }
-            )
+            ).apply { motionSpring = appearance::motionSpring }
         }
         LaunchedEffect(dampedDragAnimation) {
             snapshotFlow { currentValue }
@@ -235,7 +236,7 @@ fun LiquidSlider(
                     shape = { Capsule() },
                     effects = {
                         val progress = dampedDragAnimation.pressProgress
-                        blur(8f.dp.toPx() * (1f - progress))
+                        blur((if (appearance.economyActive) 4f else 8f).dp.toPx() * (1f - progress))
                         lens(
                             10f.dp.toPx() * progress,
                             14f.dp.toPx() * progress,

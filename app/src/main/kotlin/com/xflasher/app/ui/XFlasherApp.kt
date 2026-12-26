@@ -103,7 +103,7 @@ internal fun XFlasherApp(controller: AppController) {
     val navBlur = android.os.Build.VERSION.SDK_INT >= 31 && LocalView.current.isHardwareAccelerated &&
         (appearance.style != UiStyle.MIUIX || appearance.effects || navigation == NavStyle.GLASS)
     val hyperOs4 = navigation == NavStyle.HYPEROS_4
-    val miuixBackdrop = if (navBlur && hyperOs4 && android.os.Build.VERSION.SDK_INT >= 33) {
+    val miuixBackdrop = if (navBlur && hyperOs4 && !appearance.economyActive && android.os.Build.VERSION.SDK_INT >= 33) {
         rememberMiuixBackdrop()
     } else null
     val navBackdrop = if (navBlur && !hyperOs4) rememberLayerBackdrop() else null

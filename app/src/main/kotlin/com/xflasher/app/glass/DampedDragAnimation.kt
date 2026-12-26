@@ -2,6 +2,7 @@
 package com.xflasher.app.glass
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.MutatorMutex
 import androidx.compose.runtime.snapshotFlow
@@ -30,16 +31,16 @@ class DampedDragAnimation(
     val onDrag: DampedDragAnimation.(size: IntSize, dragAmount: Offset) -> Unit,
 ) {
 
-    private val valueAnimationSpec =
-        spring(1f, 1000f, visibilityThreshold)
-    private val velocityAnimationSpec =
-        spring(0.5f, 300f, visibilityThreshold * 10f)
-    private val pressProgressAnimationSpec =
-        spring(1f, 1000f, 0.001f)
-    private val scaleXAnimationSpec =
-        spring(0.6f, 250f, 0.001f)
-    private val scaleYAnimationSpec =
-        spring(0.7f, 250f, 0.001f)
+    // Optional policy for callers; sliders and other existing users keep their defaults.
+    internal var motionSpring: ((Float, Float, Float?) -> FiniteAnimationSpec<Float>)? = null
+    private fun motion(damping: Float, stiffness: Float, threshold: Float): FiniteAnimationSpec<Float> =
+        motionSpring?.invoke(damping, stiffness, threshold) ?: spring(damping, stiffness, threshold)
+
+    private val valueAnimationSpec get() = motion(1f, 1000f, visibilityThreshold)
+    private val velocityAnimationSpec get() = motion(0.5f, 300f, visibilityThreshold * 10f)
+    private val pressProgressAnimationSpec get() = motion(1f, 1000f, 0.001f)
+    private val scaleXAnimationSpec get() = motion(0.6f, 250f, 0.001f)
+    private val scaleYAnimationSpec get() = motion(0.7f, 250f, 0.001f)
 
     private val valueAnimation =
         Animatable(initialValue, visibilityThreshold)

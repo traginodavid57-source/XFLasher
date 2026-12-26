@@ -1,6 +1,14 @@
 package com.xflasher.app
 
 import android.content.Context
+import android.content.BroadcastReceiver
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.PowerManager
+import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import android.content.SharedPreferences
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -57,6 +65,47 @@ internal class Appearance(private val prefs: SharedPreferences) {
     var cardTransparency by mutableStateOf(prefs.getFloat("card_transparency", 55f).coerceIn(0f, 100f))
         private set
 
+    // Stored preferences and temporary rendering limits are intentionally separate.
+    var animationIntensity by mutableStateOf(2)
+        private set
+    var automaticEconomy by mutableStateOf(prefs.getBoolean("appearance_auto_economy", false))
+        private set
+    var systemPowerSaving by mutableStateOf(false)
+        private set
+    val economyActive get() = automaticEconomy && systemPowerSaving
+    val effectiveAnimationIntensity get() = if (economyActive) minOf(animationIntensity, 1) else animationIntensity
+    val effectiveCardBlur get() = if (economyActive) minOf(cardBlur, 8f) else cardBlur
+
+    fun selectAnimationIntensity(value: Int) {
+        animationIntensity = value.coerceIn(0, 3)
+        saveProfile()
+    }
+
+    fun enableAutomaticEconomy(value: Boolean) {
+        automaticEconomy = value
+        prefs.edit().putBoolean("appearance_auto_economy", value).apply()
+    }
+
+    fun updatePowerSaving(value: Boolean) { systemPowerSaving = value }
+
+    fun <T> motionSpring(
+        dampingRatio: Float = 1f,
+        stiffness: Float = 1500f,
+        visibilityThreshold: T? = null,
+    ): FiniteAnimationSpec<T> = when (effectiveAnimationIntensity) {
+        0 -> snap()
+        1 -> spring(maxOf(dampingRatio, 1f), stiffness * 2.25f, visibilityThreshold)
+        3 -> spring(dampingRatio, stiffness * .65f, visibilityThreshold)
+        else -> spring(dampingRatio, stiffness, visibilityThreshold)
+    }
+
+    fun motionTween(duration: Int): FiniteAnimationSpec<Float> = when (effectiveAnimationIntensity) {
+        0 -> snap()
+        1 -> tween((duration * .6f).toInt())
+        3 -> tween((duration * 1.35f).toInt())
+        else -> tween(duration)
+    }
+
     fun enableCardEffects(value: Boolean) {
         cardEffects = value
         saveProfile()
@@ -102,7 +151,8 @@ internal class Appearance(private val prefs: SharedPreferences) {
         prefs.edit().putInt(key + "labels", navigationLabelMode)
             .putBoolean(key + "effects", cardEffects)
             .putFloat(key + "blur", cardBlur)
-            .putFloat(key + "transparency", cardTransparency).apply()
+            .putFloat(key + "transparency", cardTransparency)
+            .putInt(key + "animation_intensity", animationIntensity).apply()
     }
 
     private fun loadProfile() {
@@ -111,6 +161,7 @@ internal class Appearance(private val prefs: SharedPreferences) {
         cardEffects = prefs.getBoolean(key + "effects", prefs.getBoolean("card_effects", true))
         cardBlur = prefs.getFloat(key + "blur", prefs.getFloat("card_blur", 28f)).coerceIn(0f, 60f)
         cardTransparency = prefs.getFloat(key + "transparency", prefs.getFloat("card_transparency", 55f)).coerceIn(0f, 100f)
+        animationIntensity = prefs.getInt(key + "animation_intensity", 2).coerceIn(0, 3)
     }
 
     init { loadProfile() }
@@ -159,6 +210,23 @@ internal fun XFlasherTheme(content: @Composable () -> Unit) {
     val context = LocalContext.current
     val appearance = remember(context) {
         Appearance(context.getSharedPreferences("xflasher_prefs", Context.MODE_PRIVATE))
+    }
+    DisposableEffect(context, appearance) {
+        val powerManager = context.getSystemService(Context.POWER_SERVICE) as PowerManager
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                appearance.updatePowerSaving(powerManager.isPowerSaveMode)
+            }
+        }
+        val filter = IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED)
+        if (Build.VERSION.SDK_INT >= 33) {
+            context.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            @Suppress("DEPRECATION")
+            context.registerReceiver(receiver, filter)
+        }
+        appearance.updatePowerSaving(powerManager.isPowerSaveMode)
+        onDispose { context.unregisterReceiver(receiver) }
     }
     val dark = appearance.dark
     val miuix = remember(dark) { if (dark) miuixDark() else miuixLight() }

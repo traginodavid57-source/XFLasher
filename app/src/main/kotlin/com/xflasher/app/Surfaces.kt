@@ -43,7 +43,7 @@ internal fun Panel(
     val style = appearance.style
     val colors = MaterialTheme.colorScheme
     val backdrop = if (appearance.cardEffects) LocalPanelBackdrop.current else null
-    val blurRadius = appearance.cardBlur.dp
+    val blurRadius = appearance.effectiveCardBlur.dp
     val opacity = 1f - appearance.cardTransparency / 100f
     val outer = modifier.fillMaxWidth()
     val body: @Composable ColumnScope.() -> Unit = {

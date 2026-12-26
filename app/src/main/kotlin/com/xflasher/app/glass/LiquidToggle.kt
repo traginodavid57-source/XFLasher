@@ -47,6 +47,7 @@ fun LiquidToggle(
     backdrop: Backdrop,
     modifier: Modifier = Modifier
 ) {
+    val appearance = com.xflasher.app.LocalAppearance.current
     val accentColor = Color(0xFF3286FF)
     val trackColor = Color(0x60787880)
 
@@ -88,7 +89,7 @@ fun LiquidToggle(
                     if (isLtr) (fraction + delta).fastCoerceIn(0f, 1f)
                     else (fraction - delta).fastCoerceIn(0f, 1f)
             }
-        )
+        ).apply { motionSpring = appearance::motionSpring }
     }
     LaunchedEffect(dampedDragAnimation) {
         snapshotFlow { fraction }
@@ -148,7 +149,7 @@ fun LiquidToggle(
                     shape = { Capsule() },
                     effects = {
                         val progress = dampedDragAnimation.pressProgress
-                        blur(8f.dp.toPx() * (1f - progress))
+                        blur((if (appearance.economyActive) 4f else 8f).dp.toPx() * (1f - progress))
                         lens(
                             5f.dp.toPx() * progress,
                             10f.dp.toPx() * progress,

@@ -145,12 +145,14 @@ internal fun WallpaperLayer(wallpaper: Wallpaper, modifier: Modifier) {
     val image = wallpaper.image ?: return
     // Keep the entire image within the theme's contrast range, including under bare headings.
     val colors = MaterialTheme.colorScheme
-    val maxOpacity = if (LocalAppearance.current.dark) .4f else .3f
+    val appearance = LocalAppearance.current
+    val maxOpacity = if (appearance.dark) .4f else .3f
+    val blur = if (appearance.economyActive) minOf(wallpaper.blur, 8f) else wallpaper.blur
     Box(modifier.clipToBounds().background(colors.background)) {
         Image(
             image, null,
             Modifier.fillMaxSize().then(
-                if (Build.VERSION.SDK_INT >= 31 && wallpaper.blur > 0f) Modifier.blur(wallpaper.blur.dp) else Modifier
+                if (Build.VERSION.SDK_INT >= 31 && blur > 0f) Modifier.blur(blur.dp) else Modifier
             ),
             contentScale = ContentScale.Crop,
             alpha = maxOpacity * (1f - wallpaper.dim),

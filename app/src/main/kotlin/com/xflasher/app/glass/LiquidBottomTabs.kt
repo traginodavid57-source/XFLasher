@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.animation.core.EaseOut
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -67,7 +66,8 @@ fun LiquidBottomTabs(
     expandable: Boolean = false,
     content: @Composable RowScope.() -> Unit
 ) {
-    val dark = com.xflasher.app.LocalAppearance.current.dark
+    val appearance = com.xflasher.app.LocalAppearance.current
+    val dark = appearance.dark
     val accentColor = if (dark) Color(0xFF65ABFF) else Color(0xFF0055B4)
     val containerColor = if (dark) Color(0x5913151D) else Color(0x87F5F8FF)
 
@@ -110,7 +110,7 @@ fun LiquidBottomTabs(
                 onDragCancelled = {
                     dragging = false
                     updateValue(currentIndex.toFloat())
-                    animationScope.launch { offsetAnimation.animateTo(0f) }
+                    animationScope.launch { offsetAnimation.animateTo(0f, appearance.motionSpring()) }
                 },
                 onDragStopped = {
                     dragging = false
@@ -120,7 +120,7 @@ fun LiquidBottomTabs(
                     animationScope.launch {
                         offsetAnimation.animateTo(
                             0f,
-                            spring(1f, 300f, 0.5f)
+                            appearance.motionSpring(1f, 300f, 0.5f)
                         )
                     }
                 },
@@ -133,7 +133,7 @@ fun LiquidBottomTabs(
                         offsetAnimation.snapTo(offsetAnimation.value + dragAmount.x)
                     }
                 }
-            )
+            ).apply { motionSpring = appearance::motionSpring }
         }
         val selected = selectedTabIndex()
         LaunchedEffect(selected, dampedDragAnimation) {
@@ -143,7 +143,7 @@ fun LiquidBottomTabs(
             }
         }
 
-        val animatedExpansion by animateFloatAsState(if (expandable && !dragging) 1f else 0f, label = "Liquid expanded width")
+        val animatedExpansion by animateFloatAsState(if (expandable && !dragging) 1f else 0f, animationSpec = appearance.motionSpring(), label = "Liquid expanded width")
         val expandedFraction = animatedExpansion.coerceIn(0f, 1f)
         val extra = 1.5f * expandedFraction
         val unit = (constraints.maxWidth - with(density) { 8.dp.toPx() }) / (tabsCount + extra)
@@ -159,7 +159,10 @@ fun LiquidBottomTabs(
                         size.height / 2f
                     )
                 }
-            )
+            ).apply {
+                floatMotionSpring = appearance::motionSpring
+                offsetMotionSpring = appearance::motionSpring
+            }
         }
 
         CompositionLocalProvider(LocalLiquidExpandedFraction provides expandedFraction) {
@@ -173,7 +176,7 @@ fun LiquidBottomTabs(
                     shape = { Capsule() },
                     effects = {
                         vibrancy()
-                        blur(8f.dp.toPx())
+                        blur((if (appearance.economyActive) 4f else 8f).dp.toPx())
                         lens(24f.dp.toPx(), 24f.dp.toPx())
                     },
                     layerBlock = {
@@ -211,7 +214,7 @@ fun LiquidBottomTabs(
                         effects = {
                             val progress = dampedDragAnimation.pressProgress
                             vibrancy()
-                            blur(8f.dp.toPx())
+                            blur((if (appearance.economyActive) 4f else 8f).dp.toPx())
                             lens(
                                 24f.dp.toPx() * progress,
                                 24f.dp.toPx() * progress

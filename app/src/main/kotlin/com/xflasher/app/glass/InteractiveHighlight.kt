@@ -4,6 +4,7 @@ package com.xflasher.app.glass
 import android.graphics.RuntimeShader
 import android.os.Build
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.core.spring
@@ -25,10 +26,13 @@ class InteractiveHighlight(
     val position: (size: Size, offset: Offset) -> Offset = { _, offset -> offset }
 ) {
 
-    private val pressProgressAnimationSpec =
-        spring(0.5f, 300f, 0.001f)
-    private val positionAnimationSpec =
-        spring(0.5f, 300f, Offset.VisibilityThreshold)
+    internal var floatMotionSpring: ((Float, Float, Float?) -> FiniteAnimationSpec<Float>)? = null
+    internal var offsetMotionSpring: ((Float, Float, Offset?) -> FiniteAnimationSpec<Offset>)? = null
+    private val pressProgressAnimationSpec get() =
+        floatMotionSpring?.invoke(0.5f, 300f, 0.001f) ?: spring(0.5f, 300f, 0.001f)
+    private val positionAnimationSpec get() =
+        offsetMotionSpring?.invoke(0.5f, 300f, Offset.VisibilityThreshold)
+            ?: spring(0.5f, 300f, Offset.VisibilityThreshold)
 
     private val pressProgressAnimation =
         Animatable(0f, 0.001f)

@@ -45,12 +45,16 @@ fun LiquidButton(
     enabled: Boolean = true,
     content: @Composable RowScope.() -> Unit
 ) {
+    val appearance = com.xflasher.app.LocalAppearance.current
     val animationScope = rememberCoroutineScope()
 
     val interactiveHighlight = remember(animationScope) {
         InteractiveHighlight(
             animationScope = animationScope
-        )
+        ).apply {
+            floatMotionSpring = appearance::motionSpring
+            offsetMotionSpring = appearance::motionSpring
+        }
     }
 
     Row(
@@ -60,7 +64,7 @@ fun LiquidButton(
                 shape = { shape },
                 effects = {
                     vibrancy()
-                    blur(2f.dp.toPx())
+                    blur((if (appearance.economyActive) 0f else 2f).dp.toPx())
                     lens(12f.dp.toPx(), 24f.dp.toPx())
                 },
                 layerBlock = if (isInteractive) {

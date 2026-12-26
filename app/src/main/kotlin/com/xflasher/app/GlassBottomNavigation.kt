@@ -86,8 +86,9 @@ internal fun GlassBottomNavigation(
         NavItem(stringResource(R.string.nav_settings_short), Icons.Filled.Settings),
     )
     val colors = MaterialTheme.colorScheme
-    val showLabels = LocalAppearance.current.navigationLabels
-    if (LocalAppearance.current.navigationLabelMode == 2) {
+    val appearance = LocalAppearance.current
+    val showLabels = appearance.navigationLabels
+    if (appearance.navigationLabelMode == 2) {
         if (style == NavStyle.GLASS && backdrop != null) {
             LiquidBottomTabs({ selectedIndex }, onSelected, backdrop, items.size,
                 Modifier.padding(horizontal = 12.dp, vertical = 8.dp).widthIn(max = 520.dp).fillMaxWidth(),
@@ -127,7 +128,7 @@ internal fun GlassBottomNavigation(
                 },
                 selectedIndex = selectedIndex,
                 onSelect = onSelected,
-                backdrop = miuixBackdrop,
+                backdrop = if (appearance.economyActive) null else miuixBackdrop,
                 style = GlassDefaults.style(LocalAppearance.current.dark),
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp).widthIn(max = 520.dp),
                 defaultWindowInsetsPadding = false,
@@ -190,7 +191,7 @@ private fun MiuixBar(
     val optical = if (backdrop != null && appearance.cardEffects) Modifier.drawBackdrop(
         backdrop = backdrop,
         shape = { shape },
-        effects = { if (appearance.cardBlur > 0f) blur(appearance.cardBlur.dp.toPx()) },
+        effects = { if (appearance.effectiveCardBlur > 0f) blur(appearance.effectiveCardBlur.dp.toPx()) },
         onDrawSurface = { drawRect(colors.surfaceContainer.copy(alpha = 1f - appearance.cardTransparency / 100f)) },
     ) else Modifier.clip(shape).background(colors.surfaceContainer)
     BoxWithConstraints(Modifier.padding(horizontal = 8.dp, vertical = 8.dp).widthIn(max = 520.dp).fillMaxWidth()) {
@@ -237,7 +238,7 @@ private fun MaterialBar(
     val optical = if (backdrop != null && appearance.cardEffects) Modifier.drawBackdrop(
         backdrop = backdrop,
         shape = { shape },
-        effects = { if (appearance.cardBlur > 0f) blur(appearance.cardBlur.dp.toPx()) },
+        effects = { if (appearance.effectiveCardBlur > 0f) blur(appearance.effectiveCardBlur.dp.toPx()) },
         highlight = null,
         shadow = null,
         innerShadow = null,
@@ -251,7 +252,7 @@ private fun MaterialBar(
     val currentSelection by rememberUpdatedState(selectedIndex)
     val select by rememberUpdatedState(onSelected)
     var dragPosition by remember { mutableStateOf<Float?>(null) }
-    val animatedPosition by animateFloatAsState(selectedIndex.toFloat(), label = "Material navigation indicator")
+    val animatedPosition by animateFloatAsState(selectedIndex.toFloat(), animationSpec = appearance.motionSpring(), label = "Material navigation indicator")
     val position = dragPosition ?: animatedPosition
     MaterialTheme(colorScheme = colors) {
         BoxWithConstraints(modifier.pointerInput(items.size) {
@@ -373,7 +374,7 @@ private fun ExpandableNavigation(
     val expressive = style == NavStyle.EXPRESSIVE
     val shape = RoundedCornerShape(if (expressive || style == NavStyle.HYPEROS_3) 24.dp else if (material) 28.dp else 32.dp)
     val optical = if (nativeGlass) Modifier.glassPanel(
-        backdrop = miuixBackdrop,
+        backdrop = if (appearance.economyActive) null else miuixBackdrop,
         shape = GlassShape(CornerSize(50), CornerSize(50), CornerSize(50), CornerSize(50)),
         style = GlassDefaults.style(dark),
         material = GlassNavigationBarDefaults.material(),
@@ -383,7 +384,7 @@ private fun ExpandableNavigation(
     ) else if (material && backdrop != null && appearance.cardEffects) Modifier.drawBackdrop(
         backdrop = backdrop,
         shape = { shape },
-        effects = { if (appearance.cardBlur > 0f) blur(appearance.cardBlur.dp.toPx()) },
+        effects = { if (appearance.effectiveCardBlur > 0f) blur(appearance.effectiveCardBlur.dp.toPx()) },
         highlight = null,
         shadow = null,
         innerShadow = null,
@@ -391,7 +392,7 @@ private fun ExpandableNavigation(
     ) else if (backdrop != null && appearance.cardEffects) Modifier.drawBackdrop(
         backdrop = backdrop,
         shape = { shape },
-        effects = { if (appearance.cardBlur > 0f) blur(appearance.cardBlur.dp.toPx()) },
+        effects = { if (appearance.effectiveCardBlur > 0f) blur(appearance.effectiveCardBlur.dp.toPx()) },
         onDrawSurface = { drawRect(surface.copy(alpha = 1f - appearance.cardTransparency / 100f)) },
     ) else Modifier.clip(shape).background(surface)
     val iconsBackdrop = rememberLayerBackdrop()
@@ -434,20 +435,20 @@ private fun ExpandableNavigation(
     ) {
         val slot = maxWidth / items.size
         val positionAnimation = remember { androidx.compose.animation.core.Animatable(selectedIndex.toFloat()) }
-        androidx.compose.runtime.LaunchedEffect(drag, selectedIndex, releasedPosition) {
+        androidx.compose.runtime.LaunchedEffect(drag, selectedIndex, releasedPosition, appearance.effectiveAnimationIntensity) {
             val live = drag
             if (live != null) positionAnimation.snapTo(live)
             else {
                 releasedPosition?.let { positionAnimation.snapTo(it) }
-                positionAnimation.animateTo(selectedIndex.toFloat(), androidx.compose.animation.core.spring(dampingRatio = .9f, stiffness = 350f))
+                positionAnimation.animateTo(selectedIndex.toFloat(), appearance.motionSpring(dampingRatio = .9f, stiffness = 350f))
                 releasedPosition = null
             }
         }
         val position = drag ?: releasedPosition?.let { positionAnimation.value } ?: positionAnimation.value
-        val progress by animateFloatAsState(if (drag != null) 1f else 0f, label = "Lens drag")
-        val pressScale by animateFloatAsState(if (nativeGlass && pressed && drag == null) .90f else 1f, animationSpec = androidx.compose.animation.core.spring(dampingRatio = .85f, stiffness = 500f), label = "MIUIX capsule press")
+        val progress by animateFloatAsState(if (drag != null) 1f else 0f, animationSpec = appearance.motionSpring(), label = "Lens drag")
+        val pressScale by animateFloatAsState(if (nativeGlass && pressed && drag == null) .90f else 1f, animationSpec = appearance.motionSpring(dampingRatio = .85f, stiffness = 500f), label = "MIUIX capsule press")
         val weights = items.indices.map { index ->
-            val w by animateFloatAsState(if (drag == null && index == selectedIndex) 2.5f else 1f, animationSpec = androidx.compose.animation.core.spring(dampingRatio = .85f, stiffness = 350f), label = "Expandable slot $index")
+            val w by animateFloatAsState(if (drag == null && index == selectedIndex) 2.5f else 1f, animationSpec = appearance.motionSpring(dampingRatio = .85f, stiffness = 350f), label = "Expandable slot $index")
             w.coerceAtLeast(1f)
         }
         val totalWeight = weights.sum()
@@ -468,10 +469,10 @@ private fun ExpandableNavigation(
             val active = index == activeIndex
             val expanded = drag == null && index == selectedIndex
             val weight = weights[index]
-            val opacity by animateFloatAsState(if (expanded) 1f else 0f, animationSpec = androidx.compose.animation.core.tween(180), label = "Navigation label opacity")
+            val opacity by animateFloatAsState(if (expanded) 1f else 0f, animationSpec = appearance.motionTween(180), label = "Navigation label opacity")
             val lensScale by animateFloatAsState(
                 1f,
-                animationSpec = androidx.compose.animation.core.spring(dampingRatio = .75f, stiffness = 400f),
+                animationSpec = appearance.motionSpring(dampingRatio = .75f, stiffness = 400f),
                 label = "Glass lens scale",
             )
             Row(

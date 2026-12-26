@@ -98,6 +98,21 @@ internal fun SettingsScreen(
                         appearance::changeCardTransparency, appearance::saveCardEffects,
                     )
                 }
+                ChoiceRow(
+                    if (pt) "Intensidade das animações" else Lang.t("Animation intensity", "Intensitas animasi"),
+                    if (pt) listOf("Desativada", "Reduzida", "Padrão", "Intensa")
+                    else listOf(Lang.t("Off", "Nonaktif"), Lang.t("Reduced", "Rendah"), Lang.t("Default", "Standar"), Lang.t("Intense", "Intens")),
+                    appearance.animationIntensity, appearance::selectAnimationIntensity,
+                )
+                ToggleRow(
+                    if (pt) "Economia automática" else Lang.t("Automatic power saving", "Hemat daya otomatis"),
+                    if (appearance.economyActive) {
+                        if (pt) "Ativa: desfoque e animações reduzidos" else Lang.t("Active: reduced blur and animations", "Aktif: blur dan animasi dikurangi")
+                    } else {
+                        if (pt) "Reduz os efeitos quando a economia de bateria do Android está ativa" else Lang.t("Reduce effects when Android Battery Saver is on", "Kurangi efek saat penghemat baterai Android aktif")
+                    },
+                    appearance.automaticEconomy, appearance::enableAutomaticEconomy,
+                )
                 TerminalFontSlider(controller)
             }
 

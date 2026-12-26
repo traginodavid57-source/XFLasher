@@ -103,7 +103,7 @@ internal fun SelectionHost(content: @Composable () -> Unit) {
     val supported = Build.VERSION.SDK_INT >= 31 && androidx.compose.ui.platform.LocalView.current.isHardwareAccelerated &&
         (appearance.style != UiStyle.MIUIX || appearance.effects)
     // Capture the whole app, including the bar, only while a sheet needs it.
-    val backdrop = if (menu != null && supported) rememberLayerBackdrop() else null
+    val backdrop = if (menu != null && supported && !appearance.economyActive) rememberLayerBackdrop() else null
     CompositionLocalProvider(LocalSelection provides state) {
         Box(Modifier.fillMaxSize()) {
             Box(if (backdrop != null) Modifier.fillMaxSize().layerBackdrop(backdrop) else Modifier.fillMaxSize()) {
@@ -171,6 +171,8 @@ private fun GlassSheet(state: SelectionState, backdrop: Backdrop?, menu: @Compos
 
 @Composable
 private fun InWindowSheet(state: SelectionState, backdrop: Backdrop?, menu: @Composable () -> Unit, glass: Boolean) {
+    val appearance = LocalAppearance.current
+    val motion = appearance.effectiveAnimationIntensity
     val transition = remember { MutableTransitionState(false) }
     transition.targetState = state.visible
     if (transition.isIdle && !transition.currentState && !state.visible) {
@@ -183,12 +185,19 @@ private fun InWindowSheet(state: SelectionState, backdrop: Backdrop?, menu: @Com
     val drag = rememberDraggableState { delta ->
         scope.launch { offset.snapTo((offset.value + delta).coerceAtLeast(0f)) }
     }
-    AnimatedVisibility(transition, enter = fadeIn(), exit = fadeOut()) {
+    AnimatedVisibility(
+        transition,
+        enter = if (motion == 2) fadeIn() else fadeIn(animationSpec = appearance.motionSpring(stiffness = 400f)),
+        exit = if (motion == 2) fadeOut() else fadeOut(animationSpec = appearance.motionSpring(stiffness = 400f)),
+    ) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
             Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .28f))
                 .clickable(remember { MutableInteractionSource() }, indication = null) { state.close() })
             Column(
-                Modifier.animateEnterExit(enter = slideInVertically { it }, exit = slideOutVertically { it })
+                Modifier.animateEnterExit(
+                    enter = if (motion == 2) slideInVertically { it } else slideInVertically(animationSpec = appearance.motionSpring(stiffness = 400f)) { it },
+                    exit = if (motion == 2) slideOutVertically { it } else slideOutVertically(animationSpec = appearance.motionSpring(stiffness = 400f)) { it },
+                )
                     .windowInsetsPadding(WindowInsets.safeDrawing).imePadding()
                     .padding(horizontal = 14.dp, vertical = 10.dp)
                     .widthIn(max = 560.dp).fillMaxWidth()
@@ -198,7 +207,7 @@ private fun InWindowSheet(state: SelectionState, backdrop: Backdrop?, menu: @Com
                         orientation = Orientation.Vertical,
                         onDragStopped = { velocity ->
                             if (offset.value > threshold || velocity > 900f) state.close()
-                            else offset.animateTo(0f)
+                            else offset.animateTo(0f, appearance.motionSpring())
                         },
                     )
                     .then(
