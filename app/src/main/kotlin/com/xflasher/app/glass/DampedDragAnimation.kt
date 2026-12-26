@@ -1,6 +1,7 @@
 // Adapted from Kyant0/AndroidLiquidGlass catalog 1.0.6 for XFLasher. Apache-2.0.
 package com.xflasher.app.glass
 
+import android.os.SystemClock
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.spring
@@ -12,6 +13,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.unit.IntSize
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
@@ -56,6 +59,8 @@ class DampedDragAnimation(
     private val mutatorMutex = MutatorMutex()
 
     private val velocityTracker = VelocityTracker()
+    private var releaseJob: Job? = null
+    private var trackingVelocity = false
 
     val value: Float get() = valueAnimation.value
     val progress: Float get() = (value - valueRange.start) / (valueRange.endInclusive - valueRange.start)
@@ -85,6 +90,9 @@ class DampedDragAnimation(
     }
 
     fun press() {
+        // A new touch must never be collapsed by the previous touch's release.
+        releaseJob?.cancel()
+        trackingVelocity = true
         velocityTracker.resetTracking()
         animationScope.launch {
             launch { pressProgressAnimation.animateTo(1f, pressProgressAnimationSpec) }
@@ -94,14 +102,21 @@ class DampedDragAnimation(
     }
 
     fun release() {
-        animationScope.launch {
+        releaseJob?.cancel()
+        releaseJob = animationScope.launch {
             awaitFrame()
             if (value != targetValue) {
                 val threshold = (valueRange.endInclusive - valueRange.start) * 0.025f
-                snapshotFlow { valueAnimation.value }
-                    .filter { abs(it - valueAnimation.targetValue) < threshold }
-                    .first()
+                // Observe both position and target. A cancelled movement must not keep
+                // the lens enlarged forever.
+                withTimeoutOrNull(1500L) {
+                    snapshotFlow { abs(valueAnimation.value - valueAnimation.targetValue) }
+                        .filter { it <= threshold }
+                        .first()
+                }
             }
+            trackingVelocity = false
+            launch { velocityAnimation.animateTo(0f, velocityAnimationSpec) }
             launch { pressProgressAnimation.animateTo(0f, pressProgressAnimationSpec) }
             launch { scaleXAnimation.animateTo(initialScale, scaleXAnimationSpec) }
             launch { scaleYAnimation.animateTo(initialScale, scaleYAnimationSpec) }
@@ -111,7 +126,7 @@ class DampedDragAnimation(
     fun updateValue(value: Float) {
         val targetValue = value.coerceIn(valueRange)
         animationScope.launch {
-            launch { valueAnimation.animateTo(targetValue, valueAnimationSpec) { updateVelocity() } }
+            valueAnimation.animateTo(targetValue, valueAnimationSpec) { updateVelocity() }
         }
     }
 
@@ -130,11 +145,16 @@ class DampedDragAnimation(
     }
 
     private fun updateVelocity() {
+        if (!trackingVelocity) return
+        val range = valueRange.endInclusive - valueRange.start
+        if (range <= 0f) return
         velocityTracker.addPosition(
-            System.currentTimeMillis(),
+            SystemClock.uptimeMillis(),
             Offset(value, 0f)
         )
-        val targetVelocity = velocityTracker.calculateVelocity().x / (valueRange.endInclusive - valueRange.start)
-        animationScope.launch { velocityAnimation.animateTo(targetVelocity, velocityAnimationSpec) }
+        val targetVelocity = velocityTracker.calculateVelocity().x / range
+        if (targetVelocity.isFinite()) {
+            animationScope.launch { velocityAnimation.animateTo(targetVelocity, velocityAnimationSpec) }
+        }
     }
 }

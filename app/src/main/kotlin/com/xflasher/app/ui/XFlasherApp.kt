@@ -106,8 +106,11 @@ internal fun XFlasherApp(controller: AppController) {
     val miuixBackdrop = if (navBlur && hyperOs4 && !appearance.economyActive && android.os.Build.VERSION.SDK_INT >= 33) {
         rememberMiuixBackdrop()
     } else null
-    val navBackdrop = if (navBlur && !hyperOs4) rememberLayerBackdrop() else null
+    val navBackdrop = if (navBlur && !hyperOs4 &&
+        (navigation == NavStyle.GLASS || appearance.cardEffects)
+    ) rememberLayerBackdrop() else null
     val panelBackdrop = if (navBlur && wallpaper.image != null &&
+        (appearance.cardEffects || appearance.glass) &&
         (appearance.style != UiStyle.MIUIX || appearance.effects)
     ) rememberLayerBackdrop() else null
     var navHeight by remember { mutableIntStateOf(0) }

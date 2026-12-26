@@ -22,6 +22,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -72,6 +73,7 @@ fun LiquidBottomTabs(
     val containerColor = if (dark) Color(0x5913151D) else Color(0x87F5F8FF)
 
     val tabsBackdrop = rememberLayerBackdrop()
+    val select by rememberUpdatedState(onTabSelected)
 
     BoxWithConstraints(
         modifier,
@@ -115,7 +117,7 @@ fun LiquidBottomTabs(
                 onDragStopped = {
                     dragging = false
                     val targetIndex = targetValue.fastRoundToInt().fastCoerceIn(0, tabsCount - 1)
-                    if (currentIndex != targetIndex) onTabSelected(targetIndex)
+                    if (currentIndex != targetIndex) select(targetIndex)
                     else animateToValue(targetIndex.toFloat())
                     animationScope.launch {
                         offsetAnimation.animateTo(

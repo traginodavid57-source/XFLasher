@@ -3,8 +3,14 @@ package com.xflasher.app
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberUpdatedState
@@ -45,13 +51,6 @@ import androidx.compose.ui.unit.dp
 import com.kyant.backdrop.Backdrop
 import com.kyant.backdrop.drawBackdrop
 import com.kyant.backdrop.effects.blur
-import com.kyant.backdrop.effects.lens
-import com.kyant.backdrop.highlight.Highlight
-import com.kyant.backdrop.backdrops.layerBackdrop
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
-import com.kyant.backdrop.backdrops.rememberCombinedBackdrop
-import com.kyant.backdrop.shadow.Shadow
-import com.kyant.backdrop.shadow.InnerShadow
 import com.xflasher.app.glass.LiquidBottomTab
 import com.xflasher.app.glass.LiquidBottomTabs
 import com.xflasher.app.glass.LocalLiquidExpandedFraction
@@ -68,6 +67,47 @@ private data class NavItem(
     val icon: androidx.compose.ui.graphics.vector.ImageVector,
     val caption: String = label,
 )
+
+// The finger owns the position during a drag; the animator owns it after release.
+private class NavigationDragState(initialIndex: Int, private val count: Int) {
+    private val animation = Animatable(initialIndex.toFloat())
+    var dragPosition by mutableStateOf<Float?>(null)
+        private set
+    private var releasePosition by mutableStateOf<Float?>(null)
+    var settleRequest by mutableIntStateOf(0)
+        private set
+    val dragging get() = dragPosition != null
+    val position get() = (dragPosition ?: releasePosition ?: animation.value)
+        .coerceIn(0f, (count - 1).toFloat())
+
+    fun begin() {
+        dragPosition = position
+        releasePosition = null
+    }
+
+    fun move(delta: Float) {
+        dragPosition = (position + delta).coerceIn(0f, (count - 1).toFloat())
+    }
+
+    fun finish(): Int? {
+        val last = dragPosition ?: return null
+        releasePosition = last
+        dragPosition = null
+        settleRequest++
+        return last.roundToInt().coerceIn(0, count - 1)
+    }
+
+    suspend fun settle(index: Int, spec: FiniteAnimationSpec<Float>) {
+        if (dragging) return
+        val request = settleRequest
+        releasePosition?.let {
+            animation.snapTo(it)
+            if (dragging || settleRequest != request) return
+            releasePosition = null
+        }
+        animation.animateTo(index.toFloat(), spec)
+    }
+}
 
 @Composable
 internal fun GlassBottomNavigation(
@@ -166,17 +206,6 @@ internal fun GlassBottomNavigation(
 }
 
 
-private fun Modifier.frostedBar(backdrop: Backdrop?, color: Color, radius: androidx.compose.ui.unit.Dp): Modifier {
-    val shape = RoundedCornerShape(radius)
-    return if (backdrop == null) clip(shape).background(color) else drawBackdrop(
-        backdrop = backdrop,
-        shape = { shape },
-        effects = { blur(14.dp.toPx()) },
-        highlight = null,
-        shadow = null,
-        onDrawSurface = { drawRect(color.copy(alpha = .78f)) },
-    )
-}
 
 @Composable
 private fun MiuixBar(
@@ -249,25 +278,23 @@ private fun MaterialBar(
         .height(if (expressive) 64.dp else 60.dp)
         .then(optical)
     val showLabels = LocalAppearance.current.navigationLabels
-    val currentSelection by rememberUpdatedState(selectedIndex)
     val select by rememberUpdatedState(onSelected)
-    var dragPosition by remember { mutableStateOf<Float?>(null) }
-    val animatedPosition by animateFloatAsState(selectedIndex.toFloat(), animationSpec = appearance.motionSpring(), label = "Material navigation indicator")
-    val position = dragPosition ?: animatedPosition
+    val dragState = remember(items.size) { NavigationDragState(selectedIndex, items.size) }
+    val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
+    LaunchedEffect(dragState.dragging, dragState.settleRequest, selectedIndex, appearance.effectiveAnimationIntensity) {
+        dragState.settle(selectedIndex, appearance.motionSpring())
+    }
+    val position = dragState.position
     MaterialTheme(colorScheme = colors) {
-        BoxWithConstraints(modifier.pointerInput(items.size) {
+        BoxWithConstraints(modifier.pointerInput(dragState, isLtr) {
             detectHorizontalDragGestures(
-                onDragStart = { dragPosition = currentSelection.toFloat() },
-                onDragCancel = { dragPosition = null },
-                onDragEnd = {
-                    dragPosition?.let { select(it.roundToInt().coerceIn(items.indices)) }
-                    dragPosition = null
-                },
+                onDragStart = { dragState.begin() },
+                onDragCancel = { dragState.finish() },
+                onDragEnd = { dragState.finish()?.let { select(it) } },
                 onHorizontalDrag = { change, amount ->
                     change.consume()
                     val slotWidth = size.width.toFloat() / items.size
-                    dragPosition = ((dragPosition ?: currentSelection.toFloat()) + amount / slotWidth)
-                        .coerceIn(0f, items.lastIndex.toFloat())
+                    if (slotWidth > 0f) dragState.move(amount / slotWidth * if (isLtr) 1f else -1f)
                 },
             )
         }) {
@@ -395,60 +422,50 @@ private fun ExpandableNavigation(
         effects = { if (appearance.effectiveCardBlur > 0f) blur(appearance.effectiveCardBlur.dp.toPx()) },
         onDrawSurface = { drawRect(surface.copy(alpha = 1f - appearance.cardTransparency / 100f)) },
     ) else Modifier.clip(shape).background(surface)
-    val iconsBackdrop = rememberLayerBackdrop()
-    val lensBackdrop = if (backdrop != null) rememberCombinedBackdrop(backdrop, iconsBackdrop) else null
-    val currentSelection by rememberUpdatedState(selectedIndex)
     val select by rememberUpdatedState(onSelected)
     var pressed by remember { mutableStateOf(false) }
-    var drag by remember { mutableStateOf<Float?>(null) }
-    var releasedPosition by remember { mutableStateOf<Float?>(null) }
-    val activeIndex = (drag?.roundToInt() ?: selectedIndex).coerceIn(items.indices)
+    val dragState = remember(items.size) { NavigationDragState(selectedIndex, items.size) }
+    val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
+    val dragging = dragState.dragging
+    val activeIndex = (dragState.dragPosition?.roundToInt() ?: selectedIndex).coerceIn(items.indices)
+    LaunchedEffect(dragging, dragState.settleRequest, selectedIndex, appearance.effectiveAnimationIntensity) {
+        dragState.settle(selectedIndex, appearance.motionSpring(dampingRatio = .9f, stiffness = 350f))
+    }
     BoxWithConstraints(
         Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
             .widthIn(max = 520.dp).fillMaxWidth().height(60.dp)
             .then(optical)
             .padding(4.dp).selectableGroup()
-            .pointerInput(items.size) {
-                awaitPointerEventScope {
-                    while (true) {
-                        val event = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
-                        pressed = event.changes.any { it.pressed }
+            .pointerInput(dragState) {
+                try {
+                    awaitPointerEventScope {
+                        while (true) {
+                            val event = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                            pressed = event.changes.any { it.pressed }
+                        }
                     }
+                } finally {
+                    pressed = false
                 }
             }
-            .pointerInput(items.size) {
+            .pointerInput(dragState, isLtr) {
                 detectHorizontalDragGestures(
-                    onDragStart = { drag = releasedPosition ?: currentSelection.toFloat() },
-                    onDragCancel = { releasedPosition = drag; drag = null },
-                    onDragEnd = {
-                        releasedPosition = drag
-                        drag?.let { select(it.roundToInt().coerceIn(items.indices)) }
-                        drag = null
-                    },
+                    onDragStart = { dragState.begin() },
+                    onDragCancel = { dragState.finish() },
+                    onDragEnd = { dragState.finish()?.let { select(it) } },
                     onHorizontalDrag = { change, amount ->
                         change.consume()
-                        drag = ((drag ?: currentSelection.toFloat()) + amount / (size.width.toFloat() / items.size))
-                            .coerceIn(0f, items.lastIndex.toFloat())
+                        val slotWidth = size.width.toFloat() / items.size
+                        if (slotWidth > 0f) dragState.move(amount / slotWidth * if (isLtr) 1f else -1f)
                     },
                 )
             },
     ) {
-        val slot = maxWidth / items.size
-        val positionAnimation = remember { androidx.compose.animation.core.Animatable(selectedIndex.toFloat()) }
-        androidx.compose.runtime.LaunchedEffect(drag, selectedIndex, releasedPosition, appearance.effectiveAnimationIntensity) {
-            val live = drag
-            if (live != null) positionAnimation.snapTo(live)
-            else {
-                releasedPosition?.let { positionAnimation.snapTo(it) }
-                positionAnimation.animateTo(selectedIndex.toFloat(), appearance.motionSpring(dampingRatio = .9f, stiffness = 350f))
-                releasedPosition = null
-            }
-        }
-        val position = drag ?: releasedPosition?.let { positionAnimation.value } ?: positionAnimation.value
-        val progress by animateFloatAsState(if (drag != null) 1f else 0f, animationSpec = appearance.motionSpring(), label = "Lens drag")
-        val pressScale by animateFloatAsState(if (nativeGlass && pressed && drag == null) .90f else 1f, animationSpec = appearance.motionSpring(dampingRatio = .85f, stiffness = 500f), label = "MIUIX capsule press")
+        val position = dragState.position
+        val progress by animateFloatAsState(if (dragging) 1f else 0f, animationSpec = appearance.motionSpring(), label = "Lens drag")
+        val pressScale by animateFloatAsState(if (nativeGlass && pressed && !dragging) .90f else 1f, animationSpec = appearance.motionSpring(dampingRatio = .85f, stiffness = 500f), label = "MIUIX capsule press")
         val weights = items.indices.map { index ->
-            val w by animateFloatAsState(if (drag == null && index == selectedIndex) 2.5f else 1f, animationSpec = appearance.motionSpring(dampingRatio = .85f, stiffness = 350f), label = "Expandable slot $index")
+            val w by animateFloatAsState(if (!dragging && index == selectedIndex) 2.5f else 1f, animationSpec = appearance.motionSpring(dampingRatio = .85f, stiffness = 350f), label = "Expandable slot $index")
             w.coerceAtLeast(1f)
         }
         val totalWeight = weights.sum()
@@ -464,20 +481,14 @@ private fun ExpandableNavigation(
             .then(if (material) Modifier.align(Alignment.CenterStart).height(52.dp).padding(horizontal = 1.dp) else Modifier.fillMaxHeight())
             .graphicsLayer { scaleX = if (material) 1f else pressScale * (1f + .12f * progress); scaleY = if (material) 1f else pressScale * (1f + .06f * progress) }
             .background(androidx.compose.ui.graphics.lerp(indicator, pressedColor, progress.coerceIn(0f, 1f)), CircleShape))
-        Row(Modifier.fillMaxSize().layerBackdrop(iconsBackdrop), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
         items.forEachIndexed { index, item ->
             val active = index == activeIndex
-            val expanded = drag == null && index == selectedIndex
+            val expanded = !dragging && index == selectedIndex
             val weight = weights[index]
             val opacity by animateFloatAsState(if (expanded) 1f else 0f, animationSpec = appearance.motionTween(180), label = "Navigation label opacity")
-            val lensScale by animateFloatAsState(
-                1f,
-                animationSpec = appearance.motionSpring(dampingRatio = .75f, stiffness = 400f),
-                label = "Glass lens scale",
-            )
             Row(
                 Modifier.weight(weight).fillMaxHeight()
-                    .graphicsLayer { scaleX = lensScale; scaleY = lensScale }
                     .clip(CircleShape)
                     
                     .selectable(selected = index == selectedIndex, onClick = { onSelected(index) }, role = androidx.compose.ui.semantics.Role.Tab)
